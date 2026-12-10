@@ -3555,6 +3555,35 @@ function auspiceNodeToNewick(node, validatedIds, populationIds, parentDiv) {
   return _auspiceNode(node, validatedIds, populationIds, parentDiv).text;
 }
 
+// Tip label of the tree: CLADE|ACCESSION|COUNTRY|YEAR (the clade / country / year come from the metadata table when the genome is in the
+// population, else from the tree's own tip attributes). It is written as a quoted Newick label, so "|" and spaces are allowed.
+const treeMetaByAcc = new Map();
+function treeTipLabel(node, accession, lineageFallback) {
+  const m = treeMetaByAcc.get(accession) || {};
+  const a = node.node_attrs || {};
+  const clade = m.lineage || lineageFallback || "NA";
+  const country = m.country || a.country?.value || a.submitter_country?.value || "NA";
+  let year = m.year || "";
+  if (!year) {
+    const d = String(a.date?.value || a.date?.raw_value || "");
+    year = /^\d{4}/.test(d) ? d.slice(0, 4) : (typeof a.num_date?.value === "number" ? String(Math.floor(a.num_date.value)) : "NA");
+  }
+  return "'" + [clade, accession, country, year].map((x) => String(x).replace(/[|']/g, "_")).join("|") + "'";
+}
+
+// Tip annotations (PearTree lists them under Tip labels / Colour by): clade, lineage (sub-lineage when there is one), country, region, date, year, host.
+function treeAnnots(node, accession, lineageFallback) {
+  const m = treeMetaByAcc.get(accession) || {};
+  const a = node.node_attrs || {};
+  const q = (v) => '"' + String(v == null || v === "" ? "NA" : v).replace(/["\\]/g, "_") + '"';
+  const clade = m.lineage || lineageFallback || "NA";
+  const d = m.date || a.date?.value || a.date?.raw_value || "";
+  const year = m.year || (/^\d{4}/.test(String(d)) ? String(d).slice(0, 4) : "");
+  return [["clade", clade], ["lineage", m.sub || lineageFallback || clade], ["country", m.country || a.country?.value || a.submitter_country?.value],
+    ["region", m.region || a.region?.value], ["date", d], ["year", year], ["host", m.host || a.host?.value]]
+    .map(([k, v]) => `${k}=${q(v)}`).join(",");
+}
+
 function _auspiceNode(node, validatedIds, populationIds, parentDiv) {
   const div = typeof node.node_attrs?.div === "number" ? node.node_attrs.div : parentDiv;
   const bl = Math.max(0, div - parentDiv);
@@ -3565,10 +3594,10 @@ function _auspiceNode(node, validatedIds, populationIds, parentDiv) {
     const lineage = node.node_attrs?.s_lineage?.value || node.node_attrs?.l_lineage?.value ||
       node.node_attrs?.gpc_lineage?.value || "NA";
     const strain = nexusSafeToken(node.name || accession);
-    const tip = "T" + nexusSafeToken(accession);
+    const tip = treeTipLabel(node, accession, lineage);
     const color = TREE_STATUS_META[status].color;
     return { statuses: new Set([status]),
-      text: `${tip}[&status=${status},lineage=${nexusSafeToken(lineage)},strain=${strain},user_colour="${color}"]:${bl.toFixed(6)}` };
+      text: `${tip}[&status=${status},${treeAnnots(node, accession, lineage)},strain=${strain},user_colour="${color}"]:${bl.toFixed(6)}` };
   }
   const kids = children.map((c) => _auspiceNode(c, validatedIds, populationIds, div));
   const statuses = new Set();
@@ -3600,10 +3629,34 @@ const TREE_STATUS_META = {
   absent: { color: "#9aa3af", label: "population DB에 없음" },
 };
 
+// Definitions of the clades / lineages of this virus (profiles/<id>.json "lineage_info": {title, intro, items:[{name, names?, text}], refs, note}).
+// Shown above the tree with how many genomes of the population carry each label; absent when the profile has no such block.
+function lineageInfoHtml() {
+  const li = PROFILE.lineage_info;
+  if (!li || !li.items?.length) return "";
+  const cnt = new Map();
+  for (const m of treeMetaByAcc.values()) cnt.set(m.lineage, (cnt.get(m.lineage) || 0) + 1);
+  const rows = li.items.map((it) => {
+    const n = [it.name, ...(it.names || [])].reduce((t, k) => t + (cnt.get(k) || 0), 0);
+    return `<tr><th style="white-space:nowrap;vertical-align:top;">${escHtml(it.name)}</th><td>${escHtml(it.text)}</td><td style="text-align:right;white-space:nowrap;vertical-align:top;">${n ? n.toLocaleString() : "-"}</td></tr>`;
+  }).join("");
+  const refs = (li.refs || []).map((r) => `<li><a href="${escHtml(r.url)}" target="_blank" rel="noopener">${escHtml(r.label)}</a></li>`).join("");
+  return `<details class="lineage-info" style="margin:0 0 8px;"><summary><b>${escHtml(li.title || "Clade / Lineage 정의")}</b> <span class="note">(펼치기)</span></summary>
+    <p class="disease-lead">${escHtml(li.intro || "")}</p>
+    <table class="disease-facts"><thead><tr><th>구분</th><th>정의</th><th>이 데이터의 게놈 수</th></tr></thead><tbody>${rows}</tbody></table>
+    ${refs ? `<h3>참고 자료</h3><ul class="disease-refs">${refs}</ul>` : ""}
+    <p class="note disease-note">${escHtml(li.note || "")}</p></details>`;
+}
+
 async function renderTreeSection(container, data, seg) {
   container.innerHTML = "<p class='note'>Nextstrain 계통수 불러오는 중... (처음 한 번은 다운로드 때문에 몇 초 걸릴 수 있습니다)</p>";
   try {
     const auspiceData = await loadAuspiceTree(seg);
+    try {                                                    // clade / country / year for the tip labels (best effort: the tree's own attributes are the fallback)
+      const mt = mtState.rows ? { rows: mtState.rows } : await fetchJSON("/api/metadata/table");
+      treeMetaByAcc.clear();
+      for (const r of mt.rows) treeMetaByAcc.set(r.accession, { lineage: r.lineage, sub: r.sub_lineage, country: r.country, year: r.year, date: r.date, region: r.region, host: r.host });
+    } catch (e) { /* labels fall back to the tree's attributes */ }
     const validatedIds = new Set(data.genomes
       ? data.genomes.filter(isValidatedGenome).map((g) => g.genome_id)
       : (data.validated_ids || []));
@@ -3623,6 +3676,7 @@ async function renderTreeSection(container, data, seg) {
         <span>Nextstrain 원본 트리 tip 전체: ${counts.total}개</span>
         <span class="note">위 항목을 클릭하면 해당 상태의 tip만 트리에 남습니다 (다시 클릭하면 복귀)</span>
       </div>
+      ${lineageInfoHtml()}
       <div class="tree-outer peartree-outer"></div>
     `;
     const mount = container.querySelector(".tree-outer");
