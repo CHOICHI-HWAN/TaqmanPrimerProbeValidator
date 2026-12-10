@@ -201,5 +201,53 @@
       "급성기 후반 이후에는 RNA가 줄고 항체가 나타나므로 검사 시기에 따라 PCR과 항체 검사를 함께 씁니다."
     ],
     "note": "문헌에서 보고되는 대략적인 시기를 모아 그린 모식도입니다(실측 곡선이 아님). 개인·검체·검사법에 따라 크게 다르며, 검출 시기는 발병일(증상 시작) 기준 상대값입니다."
+  },
+  "lineage_info": {
+    "title": "CCHFV S 분절 genotype(유전자형) 정의",
+    "intro": "크리미안-콩고 출혈열 바이러스는 S 분절 염기서열로 대략 6~7개 유전자형으로 나뉘며, 이름이 지리적 분포를 따릅니다(진화적 분류이므로 번호 체계는 연구마다 조금씩 다릅니다).",
+    "items": [
+      {
+        "name": "I",
+        "text": "Genotype I — 서아프리카(Africa 1)."
+      },
+      {
+        "name": "II",
+        "text": "Genotype II — 중앙아프리카(Africa 2)."
+      },
+      {
+        "name": "III",
+        "text": "Genotype III — 남아프리카·서아프리카(Africa 3)."
+      },
+      {
+        "name": "IV.1",
+        "text": "Genotype IV.1 — 중동·아시아(Asia 1)."
+      },
+      {
+        "name": "IV.2",
+        "text": "Genotype IV.2 — 중동·아시아(Asia 2)."
+      },
+      {
+        "name": "V",
+        "text": "Genotype V — 유럽·튀르키예(Europe 1)."
+      },
+      {
+        "name": "VI",
+        "text": "Genotype VI — 그리스 등(Europe 2)."
+      },
+      {
+        "name": "unassigned",
+        "names": [
+          "unclassified"
+        ],
+        "text": "genotype이 지정되지 않은 값(분류 정보 없음)."
+      }
+    ],
+    "refs": [
+      {
+        "label": "Bente 등 2013, Antiviral Research — CCHF: 역사·역학·병태생리·임상·유전적 다양성",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/23906741"
+      }
+    ],
+    "note": "일반에 공개된 논문을 요약한 개요입니다. 계통 명명은 연구·빌드마다 다를 수 있고, 이 화면의 값은 데이터 출처(Nextstrain/GenBank)의 분류를 그대로 쓴 것입니다. 정확한 정의는 참고 자료의 원문에서 확인하세요."
   }
 }
