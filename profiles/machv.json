@@ -96,5 +96,43 @@
     "lineage_examples": "COD, UGA, ...",
     "lineage_def": "에볼라 바이러스는 공식 클레이드 체계가 없어, 게놈을 채집된 나라(발생 국가)별로 묶어 리니지 대신 사용한다(Pathoplexus/NCBI 메타데이터의 채집 국가).",
     "orientation_note": ""
+  },
+  "lineage_info": {
+    "title": "분류 체계 (남미 출혈열 아레나바이러스)",
+    "intro": "이 에디션의 데이터는 계통(lineage) 대신 분리 국가별로 묶어 보여 줍니다(메타데이터의 ‘Country’). 아래는 신세계 아레나바이러스 clade B(남미 출혈열 원인 바이러스)의 구분입니다.",
+    "no_counts": true,
+    "items": [
+      {
+        "name": "Junín (JUNV)",
+        "text": "아르헨티나 출혈열. 숙주 설치류는 Calomys musculinus."
+      },
+      {
+        "name": "Machupo (MACHV)",
+        "text": "볼리비아 출혈열. 숙주 설치류는 Calomys callosus."
+      },
+      {
+        "name": "Guanarito (GTOV)",
+        "text": "베네수엘라 출혈열. 숙주 설치류는 Zygodontomys brevicauda."
+      },
+      {
+        "name": "Sabiá (SABV)",
+        "text": "브라질 출혈열. 숙주는 확정되지 않았습니다."
+      },
+      {
+        "name": "Chapare (CHPV)",
+        "text": "볼리비아 코차밤바 인근 치명 사례에서 발견. Sabiá와 가장 가깝지만 별개의 종 수준으로 다릅니다."
+      }
+    ],
+    "refs": [
+      {
+        "label": "Delgado 등 2008, Chapare virus 발견(PLoS Pathog)",
+        "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2277458/"
+      },
+      {
+        "label": "신세계 아레나바이러스 clade A/B/C 개요",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6085440"
+      }
+    ],
+    "note": "일반에 공개된 자료를 요약한 개요입니다. 분류 체계는 연구·기관마다 다를 수 있습니다. 정확한 정의는 참고 자료의 원문에서 확인하세요."
   }
 }
