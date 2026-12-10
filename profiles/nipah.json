@@ -209,5 +209,42 @@
       "혈액보다 호흡기·소변·뇌척수액 검체가 중요하다고 알려져 있습니다."
     ],
     "note": "문헌에서 보고되는 대략적인 시기를 모아 그린 모식도입니다(실측 곡선이 아님). 개인·검체·검사법에 따라 크게 다르며, 검출 시기는 발병일(증상 시작) 기준 상대값입니다."
+  },
+  "lineage_info": {
+    "title": "Nipah virus clade(계통) 정의",
+    "intro": "니파 바이러스는 크게 말레이시아형(NiV-M, clade II)과 방글라데시·인도형(NiV-B, clade I)으로 나뉘고, clade I은 Ia·Ib 하위 그룹으로 세분합니다.",
+    "items": [
+      {
+        "name": "I",
+        "text": "Clade I — 방글라데시·인도 계열(NiV-B). 하위 그룹으로 나누지 못한 값."
+      },
+      {
+        "name": "Ia",
+        "text": "Clade Ia — clade I의 하위 그룹. 이 데이터에서는 대부분 방글라데시에서 나옵니다."
+      },
+      {
+        "name": "Ib",
+        "text": "Clade Ib — clade I의 다른 하위 그룹. 이 데이터에서는 인도에서 나옵니다."
+      },
+      {
+        "name": "II",
+        "text": "Clade II — 말레이시아 계열(NiV-M, 1998~99년 말레이시아·싱가포르 유행)과 그 근연 분리주."
+      },
+      {
+        "name": "unclassified",
+        "text": "Nextstrain 분류에 들어 있지 않은 값(부분 서열 등)."
+      }
+    ],
+    "refs": [
+      {
+        "label": "Cortés-Azuero 등 2024, J Infect Dis — 니파 바이러스 유전적 다양성",
+        "url": "https://agritrop.cirad.fr/609601/1/Cortes-Azuero%20et%20al%202024%20-%20Nipah%20phylogeny.pdf"
+      },
+      {
+        "label": "Nipah 유전자형 연구(medRxiv 2023)",
+        "url": "https://medrxiv.org/content/10.1101/2023.07.14.23292668v1.full-text"
+      }
+    ],
+    "note": "일반에 공개된 논문을 요약한 개요입니다. 계통 명명은 연구·빌드마다 다를 수 있고, 이 화면의 값은 데이터 출처(Nextstrain/GenBank)의 분류를 그대로 쓴 것입니다. 정확한 정의는 참고 자료의 원문에서 확인하세요."
   }
 }
