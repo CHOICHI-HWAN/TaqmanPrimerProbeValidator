@@ -185,5 +185,76 @@
       "계통 다양성 때문에 RT-PCR이 위음성이 될 수 있어 여러 표적을 함께 쓰는 것이 권장됩니다."
     ],
     "note": "문헌에서 보고되는 대략적인 시기를 모아 그린 모식도입니다(실측 곡선이 아님). 개인·검체·검사법에 따라 크게 다르며, 검출 시기는 발병일(증상 시작) 기준 상대값입니다."
+  },
+  "lineage_info": {
+    "title": "Lassa virus lineage(계통) 정의",
+    "intro": "라사 바이러스는 서아프리카에서 지역별로 나뉘는 계통(lineage)으로 분류합니다. Bowen 등이 I~IV를 처음 나눴고, 이후 V·VI·VII가 추가됐습니다. 나이지리아 안의 II·III은 다시 하위계통으로 세분합니다.",
+    "items": [
+      {
+        "name": "LI",
+        "text": "Lineage I — 나이지리아에서 순환하는 계통."
+      },
+      {
+        "name": "LII",
+        "text": "Lineage II — 나이지리아(주로 남부·남동부)에서 순환하는 최대 계통. 하위계통 2a~2g로 세분하며, 2g는 에도·온도주에 치우쳐 있습니다."
+      },
+      {
+        "name": "LIII",
+        "text": "Lineage III — 나이지리아(중부 등)에서 순환하는 계통. 하위계통 3a~3e로 세분합니다."
+      },
+      {
+        "name": "LIV_V",
+        "text": "Lineage IV(기니·시에라리온·라이베리아)와 Lineage V(말리·코트디부아르)를 한 묶음으로 표기한 값입니다. 사람 발생이 많은 서쪽(Mano River 지역) 계통입니다."
+      },
+      {
+        "name": "LVI",
+        "text": "Lineage VI — Hylomyscus pamfi 설치류에서 얻은 Kako 주(나이지리아)와 가까운 계통."
+      },
+      {
+        "name": "LVII",
+        "text": "Lineage VII — 2016년 토고 병원 내 유행에서 보고된 계통(Whitmer 2018). 이 데이터에서는 베냉·토고·가나에서 나옵니다."
+      },
+      {
+        "name": "하위계통 2x",
+        "names": [
+          "2a",
+          "2b",
+          "2c",
+          "2d",
+          "2e",
+          "2g",
+          "2gUG3",
+          "2g2",
+          "2g3"
+        ],
+        "text": "Lineage II 안의 하위계통 표기(Ehichioya 2019: 나이지리아 균주 77개로 II는 7개, III은 5개 하위계통을 구분)."
+      },
+      {
+        "name": "하위계통 3x",
+        "names": [
+          "3a",
+          "3b",
+          "3c",
+          "3d",
+          "3e"
+        ],
+        "text": "Lineage III 안의 하위계통 표기."
+      },
+      {
+        "name": "NA",
+        "text": "계통이 지정되지 않은 값(출처 데이터에 계통 정보가 없음)."
+      }
+    ],
+    "refs": [
+      {
+        "label": "Whitmer 등 2018, Emerging Infectious Diseases — 토고의 Lassa virus 신규 계통",
+        "url": "https://wwwnc.cdc.gov/eid/article/24/3/17-1905"
+      },
+      {
+        "label": "Ehichioya 등 2019, J Virol — 나이지리아 Lassa virus 계통지리",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31413134/"
+      }
+    ],
+    "note": "일반에 공개된 논문을 요약한 개요입니다. 계통 명명은 연구·빌드마다 다를 수 있고, 이 화면의 값은 데이터 출처(Nextstrain/GenBank)의 분류를 그대로 쓴 것입니다. 정확한 정의는 참고 자료의 원문에서 확인하세요."
   }
 }
