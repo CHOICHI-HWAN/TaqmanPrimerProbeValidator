@@ -2366,6 +2366,24 @@ function diseaseRefsHtml(d) {
   const refs = ((d && d.refs) || []).filter((r) => /^https?:\/\//.test(r.url || ""));
   return refs.length ? `<h3>참고 자료</h3><ul class="disease-refs">${refs.map((r) => `<li><a href="${escHtml(r.url)}" target="_blank" rel="noopener">${escHtml(r.label)}</a></li>`).join("")}</ul>` : "";
 }
+// Definitions of the clades / lineages / classification of this virus (profiles/<id>.json "lineage_info": {title, intro, items:[{name, names?, text}], refs, note, no_counts?}),
+// shown under the 감염병 정보 page. When the items are labels of the metadata table's lineage column, each row also shows how many genomes of the population carry it.
+function lineageInfoHtml(rows) {
+  const li = PROFILE.lineage_info;
+  if (!li || !li.items?.length) return "";
+  const cnt = new Map();
+  for (const m of rows || []) cnt.set(m.lineage, (cnt.get(m.lineage) || 0) + 1);
+  const counts = !li.no_counts;
+  const body = li.items.map((it) => {
+    const n = [it.name, ...(it.names || [])].reduce((t, k) => t + (cnt.get(k) || 0), 0);
+    return `<tr><th style="white-space:nowrap;vertical-align:top;">${escHtml(it.name)}</th><td>${escHtml(it.text)}</td>${counts ? `<td style="text-align:right;white-space:nowrap;vertical-align:top;">${n ? n.toLocaleString() : "-"}</td>` : ""}</tr>`;
+  }).join("");
+  const refs = (li.refs || []).map((r) => `<li><a href="${escHtml(r.url)}" target="_blank" rel="noopener">${escHtml(r.label)}</a></li>`).join("");
+  return `<h2 style="margin-top:28px;">${escHtml(li.title || "Clade / Lineage 정의")}</h2><p class="disease-lead">${escHtml(li.intro || "")}</p>
+    <table class="disease-facts"><thead><tr><th>구분</th><th>정의</th>${counts ? "<th>이 데이터의 게놈 수</th>" : ""}</tr></thead><tbody>${body}</tbody></table>
+    ${refs ? `<h3>참고 자료</h3><ul class="disease-refs">${refs}</ul>` : ""}
+    <p class="note disease-note">${escHtml(li.note || "")}</p>`;
+}
 function showDiseasePage() {
   state.activeId = null; state.activeType = null;
   renderSidebar();
@@ -2376,7 +2394,10 @@ function showDiseasePage() {
   const secs = (d.sections || []).map((s) => `<h3>${escHtml(s.h)}</h3>${(s.p || []).map((t) => `<p>${escHtml(t)}</p>`).join("")}`).join("");
   view.innerHTML = `<h2>${escHtml(d.title || "감염병 정보")}</h2><p class="disease-lead">${escHtml(d.summary || "")}</p>
     ${facts ? `<table class="disease-facts"><tbody>${facts}</tbody></table>` : ""}${secs}${diseaseRefsHtml(d)}
-    <p class="note disease-note">${escHtml(d.note || "")}${d.updated ? ` (작성 ${escHtml(d.updated)})` : ""}</p>`;
+    <p class="note disease-note">${escHtml(d.note || "")}${d.updated ? ` (작성 ${escHtml(d.updated)})` : ""}</p><div id="lineageInfoBox">${lineageInfoHtml(mtState.rows)}</div>`;
+  if (PROFILE.lineage_info && !PROFILE.lineage_info.no_counts && !mtState.rows) {      // the genome counts need the metadata table: fill them in once it has arrived
+    fetchJSON("/api/metadata/table").then((mt) => { const box = $("#lineageInfoBox"); if (box) box.innerHTML = lineageInfoHtml(mt.rows); }).catch(() => {});
+  }
 }
 // schematic of the infection course: days after exposure on x; incubation window, onset, viral-load curve (a model, not data), antibody rise
 function courseSvg(c) {
@@ -3558,25 +3579,6 @@ const TREE_STATUS_META = {
   absent: { color: "#9aa3af", label: "population DB에 없음" },
 };
 
-// Definitions of the clades / lineages of this virus (profiles/<id>.json "lineage_info": {title, intro, items:[{name, names?, text}], refs, note}).
-// Shown above the tree with how many genomes of the population carry each label; absent when the profile has no such block.
-function lineageInfoHtml() {
-  const li = PROFILE.lineage_info;
-  if (!li || !li.items?.length) return "";
-  const cnt = new Map();
-  for (const m of treeMetaByAcc.values()) cnt.set(m.lineage, (cnt.get(m.lineage) || 0) + 1);
-  const rows = li.items.map((it) => {
-    const n = [it.name, ...(it.names || [])].reduce((t, k) => t + (cnt.get(k) || 0), 0);
-    return `<tr><th style="white-space:nowrap;vertical-align:top;">${escHtml(it.name)}</th><td>${escHtml(it.text)}</td><td style="text-align:right;white-space:nowrap;vertical-align:top;">${n ? n.toLocaleString() : "-"}</td></tr>`;
-  }).join("");
-  const refs = (li.refs || []).map((r) => `<li><a href="${escHtml(r.url)}" target="_blank" rel="noopener">${escHtml(r.label)}</a></li>`).join("");
-  return `<details class="lineage-info" style="margin:0 0 8px;"><summary><b>${escHtml(li.title || "Clade / Lineage 정의")}</b> <span class="note">(펼치기)</span></summary>
-    <p class="disease-lead">${escHtml(li.intro || "")}</p>
-    <table class="disease-facts"><thead><tr><th>구분</th><th>정의</th><th>이 데이터의 게놈 수</th></tr></thead><tbody>${rows}</tbody></table>
-    ${refs ? `<h3>참고 자료</h3><ul class="disease-refs">${refs}</ul>` : ""}
-    <p class="note disease-note">${escHtml(li.note || "")}</p></details>`;
-}
-
 async function renderTreeSection(container, data, seg) {
   container.innerHTML = "<p class='note'>Nextstrain 계통수 불러오는 중... (처음 한 번은 다운로드 때문에 몇 초 걸릴 수 있습니다)</p>";
   try {
@@ -3605,7 +3607,6 @@ async function renderTreeSection(container, data, seg) {
         <span>Nextstrain 원본 트리 tip 전체: ${counts.total}개</span>
         <span class="note">위 항목을 클릭하면 해당 상태의 tip만 트리에 남습니다 (다시 클릭하면 복귀)</span>
       </div>
-      ${lineageInfoHtml()}
       <div class="tree-outer peartree-outer"></div>
     `;
     const mount = container.querySelector(".tree-outer");
