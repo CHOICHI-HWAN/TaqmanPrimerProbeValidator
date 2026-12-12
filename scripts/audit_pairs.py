@@ -1,7 +1,7 @@
 """Audit of the F/R pair search: for every genome, is there a valid amplicon (each primer <= 1 mismatch, intact 3' end,
 <= 2000 bp, facing each other) anywhere in the genome by brute force -- and does the pipeline agree?
 
-Catches sites mfeprimer's 3' k-mer seed misses. Run from the project folder: python3 scripts/audit_pairs.py
+Catches sites chichipes's 3' k-mer seed misses. Run from the project folder: python3 scripts/audit_pairs.py
 """
 import csv, sys, glob, collections
 from pathlib import Path
