@@ -5,6 +5,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+- Docs, guide, report and screen texts now describe the engine as **chichipes** (single Rust binary, MFEprimer 4.2.4 compatible; `setup.sh` downloads it from the GitHub release and checks `SHA256SUMS.txt`; the Dockerfile does the same). MFEprimer is no longer used or mentioned as a requirement.
+- `scan_engine` is `python | chichipes` (`chichipes scan`); an older value `go` is read as `chichipes`. The committed default is `chichipes`, `mfeprimer_bin` is empty (auto: `$MFEPRIMER_BIN`, `tools/chichipes/chichipes`, `PATH`). The key names `mfeprimer_bin` / `mfeprimer_cpu` and the rule names are unchanged, so no result is recomputed.
+- The **Engine check** page and `scripts/engine_check.py` compare chichipes (probe design and whole-genome scan) with the Python code.
+
+### Removed
+- The Go engines (`go/probedesign`, `go/scan`), the Go setup step and `docs/GO_PORT_CANDIDATES.md`; chichipes replaces them.
+
+### Fixed
+- Nipah: a fresh install had no clades (`NA`/unclassified) because the clade source `data/nextstrain/nipah_all.json` only came from the optional local Nextstrain build. Without it the pipeline now downloads the public Auspice JSON (`scripts/fetch_public_auspice.py`, profile `lineage.auspice_url`; same `clade_membership` as the local build for all 122 tips) once, and keeps going without clades (retrying after an hour) when offline. A locally built file always takes precedence.
+
+
 ## [0.1.5] - 2026-11-15
 
 ### Added

@@ -33,7 +33,7 @@ rule aggregate_groups:
 
 
 # ---- 5c-2. cross-set binding detection: pools every member set's F/R/Probe into ONE
-#            mfeprimer search so unintended cross-set pairings (Set1-F x Set2-R, or
+#            chichipes search so unintended cross-set pairings (Set1-F x Set2-R, or
 #            Set2's probe landing inside Set1's amplicon) are actually found, instead of
 #            assuming each set only ever binds with itself -----------------------------
 rule group_cross_binding:
