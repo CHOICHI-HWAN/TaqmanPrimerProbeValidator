@@ -4,7 +4,7 @@ title: "TaqMan Primer/Probe Validator (CCHFV edition)"
 type: software
 abstract: >-
   Measures how well TaqMan primer/probe sets detect the known genomes of a virus. Mismatches are recounted on the genome bases
-  (mfeprimer plus an independent genome scan); a genome is validated when both primers have at most one mismatch with an intact
+  (the chichipes engine plus an independent genome scan); a genome is validated when both primers have at most one mismatch with an intact
   3' end and the probe matches exactly inside the amplicon. Coverage is reported per lineage/clade and per host scope (human by
   default), with an interactive dashboard, standard-material checks and panel (cross-binding) analysis.
   This copy is the CCHFV edition (branch `cchfv`).
