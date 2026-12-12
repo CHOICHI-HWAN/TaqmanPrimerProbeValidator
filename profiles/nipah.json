@@ -77,7 +77,8 @@
     "mode": "auspice_clades",
     "auspice": "data/nextstrain/nipah_all.json",
     "attr": "clade_membership",
-    "missing": "unclassified"
+    "missing": "unclassified",
+    "auspice_url": "https://data.nextstrain.org/nipah_all.json"
   },
   "qc": {
     "max_n_fraction": 0.01,

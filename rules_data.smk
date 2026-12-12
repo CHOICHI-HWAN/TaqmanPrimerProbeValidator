@@ -58,10 +58,26 @@ if SPLIT_SEGS:
 # accession -> clade table per segment, merged into the curated metadata by rename_headers.
 # Clades come from the locally built Auspice JSON (scripts/run_nextstrain_nipah.sh) when it exists. That step is OPTIONAL: without the
 # file the analysis still runs and takes the lineage from the metadata column (or "NA"), so only the clade-level views are empty.
+# No local build yet? Fall back to the PUBLIC Auspice JSON (same clade_membership per tip): fetched once, and after a failure not retried for an hour
+# (so an offline machine is not slowed down by every dry run). A locally built file always takes precedence.
+if PROFILE["lineage"]["mode"] == "auspice_clades" and PROFILE["lineage"].get("auspice_url") \
+        and not all(Path(PROFILE["lineage"]["auspice"].format(seg=s)).exists() for s in PROFILE["segments"]):
+    import subprocess, time
+    _marker = Path("data/nextstrain/.public_auspice_failed")
+    if not (_marker.exists() and time.time() - _marker.stat().st_mtime < 3600):
+        for _seg in PROFILE["segments"]:
+            _dest = Path(PROFILE["lineage"]["auspice"].format(seg=_seg))
+            if not _dest.exists():
+                _rc = subprocess.run([sys.executable, "scripts/fetch_public_auspice.py", PROFILE["lineage"]["auspice_url"].format(seg=_seg), str(_dest)]).returncode
+                if _rc:
+                    _marker.parent.mkdir(parents=True, exist_ok=True)
+                    _marker.touch()
+                    break
+
 LINEAGE_FROM_AUSPICE = (PROFILE["lineage"]["mode"] == "auspice_clades"
                         and all(Path(PROFILE["lineage"]["auspice"].format(seg=s)).exists() for s in PROFILE["segments"]))
 if PROFILE["lineage"]["mode"] == "auspice_clades" and not LINEAGE_FROM_AUSPICE:
-    print("[info] no Auspice JSON (%s) -- running without clades; to get them: ./setup.sh --nextstrain, then scripts/run_nextstrain_nipah.sh"
+    print("[info] no Auspice JSON (%s) and the public copy could not be downloaded -- running without clades; to get them: ./setup.sh --nextstrain, then scripts/run_nextstrain_nipah.sh"
           % PROFILE["lineage"]["auspice"], file=sys.stderr)
 
 if LINEAGE_FROM_AUSPICE:

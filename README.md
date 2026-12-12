@@ -87,7 +87,7 @@ Code: **v0.37.1 (Nipah edition)**   ·   Tested on Ubuntu 24.04, x86_64
 | Chrome (optional) | only for the PDF report export |
 | blastn (optional) | places the standard materials on the reference (mapping map, standard representativeness); without it the mafft placement is used |
 | Go ≥ 1.21 (optional) | builds `go/probedesign` and `go/scan` (the Go engines); not needed to run the pipeline |
-| Nextstrain CLI (optional) | only for clade-level coverage: `./setup.sh --nextstrain`, then `scripts/run_nextstrain_nipah.sh` |
+| Nextstrain CLI (optional) | clades come from the public Nextstrain Auspice JSON by default; the local build is only needed to rebuild them yourself: `./setup.sh --nextstrain`, then `scripts/run_nextstrain_nipah.sh` |
 
 **1)  Get the code**
 

@@ -88,7 +88,7 @@ Nipah 에디션은 비분절 유전체를 다루며, 클레이드는 공식 next
 | Chrome (선택) | PDF 보고서 내보내기만 |
 | blastn (선택) | 표준물질의 참조유전체 위치를 정합니다(프라이머 매핑지도, 표준물질 대표성). 없으면 mafft 위치를 씁니다 |
 | Go ≥ 1.21 (선택) | Go 엔진(`go/probedesign`, `go/scan`)을 빌드합니다. 파이프라인 실행에는 필요 없습니다 |
-| Nextstrain CLI (선택) | 클레이드별 커버리지가 필요할 때만: `./setup.sh --nextstrain` 후 `scripts/run_nextstrain_nipah.sh` |
+| Nextstrain CLI (선택) | 클레이드는 기본으로 공개 Nextstrain Auspice JSON에서 받아 옵니다. 직접 다시 만들고 싶을 때만: `./setup.sh --nextstrain` 후 `scripts/run_nextstrain_nipah.sh` |
 
 **1)  코드 받기**
 
