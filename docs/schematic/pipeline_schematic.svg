@@ -13,7 +13,7 @@
 <text x="314.0" y="112" text-anchor="middle" font-size="12" fill="#44556a">the reference strand</text>
 <rect x="436" y="30" width="172" height="112" rx="10" fill="#eef3fa" stroke="#4c78a8" stroke-width="1.6"/>
 <text x="522.0" y="55" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2d3d">3  Search</text>
-<text x="522.0" y="78" text-anchor="middle" font-size="12" fill="#44556a">mfeprimer + genome scan;</text>
+<text x="522.0" y="78" text-anchor="middle" font-size="12" fill="#44556a">chichipes + genome scan;</text>
 <text x="522.0" y="95" text-anchor="middle" font-size="12" fill="#44556a">mismatches recounted on</text>
 <text x="522.0" y="112" text-anchor="middle" font-size="12" fill="#44556a">the genome bases</text>
 <rect x="644" y="30" width="172" height="112" rx="10" fill="#eef3fa" stroke="#4c78a8" stroke-width="1.6"/>

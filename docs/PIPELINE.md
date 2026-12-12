@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 1 | data fetch | `fetch_raw`, (`lineage_table`), `rename_headers` | Nextstrain에서 sequences/metadata 다운로드 + 계통(lineage/clade) 라벨 부여 |
 | 2 | filter | `filter`, `filter_status`, `annotate_metadata` | N·길이 기준 통과 서열만 남기고 QC PASS/FAIL 표시. 통과한 게놈은 **참조유전체와 같은 방향으로 통일**(`orientation.py`) |
-| 3~4 | F/R · 프로브 탐색 | `mfeprimer_index`, `primer_match`, `probe_match`, `alignment_table` | mfeprimer + **게놈 전체 직접 탐색** 두 엔진으로 모든 게놈에서 탐색, mismatch는 **게놈 염기로 재계산**, 3′ 끝·amplicon 안 프로브 확인 |
+| 3~4 | F/R · 프로브 탐색 | `mfeprimer_index`, `primer_match`, `probe_match`, `alignment_table` | chichipes + **게놈 전체 직접 탐색** 두 엔진으로 모든 게놈에서 탐색, mismatch는 **게놈 염기로 재계산**, 3′ 끝·amplicon 안 프로브 확인 |
 | 5 | 최종 판정 | `reconcile`, `aggregate`, `engine_concordance` | validated = F/R(mismatch≤설정, 3′ 끝 일치) ∩ 프로브(amplicon 안, 완전일치). 두 엔진 일치율 요약 |
 | 6 | 대시보드 | `dashboard` | `output/dashboard/index.html` (정적 SVG) + 인터랙티브 webapp |
 
@@ -39,7 +39,7 @@ flowchart TD
 
     A2 --> B1
 
-    subgraph S3["3~4. mfeprimer 매치"]
+    subgraph S3["3~4. chichipes 매치"]
         C1["mfeprimer_index"]
         C2["primer_match + 게놈 직접 탐색<br/>두 엔진 비교, 게놈 염기로 mismatch 재계산"]
         C3["probe_match + 직접 탐색<br/>amplicon 안, 완전일치"]
@@ -58,7 +58,7 @@ flowchart TD
     C2 --> D1
     C3 --> D1
 
-    subgraph EXTRA["부가 분석 (같은 mfeprimer 로직 재사용)"]
+    subgraph EXTRA["부가 분석 (같은 chichipes 로직 재사용)"]
         E1["standards_index → standard_* (선택)<br/>표준물질 O/X"]
         E2["group_union → aggregate_groups<br/>세트 조합('ALL') 합집합"]
         E3["extract_refgenome → refgenome_binding<br/>참조유전체 결합위치"]
@@ -101,13 +101,13 @@ flowchart TD
     FS --> AM["annotate_metadata<br/>원본 메타데이터 + Clade + QC PASS/FAIL + 사유"]
     A1 --> AM
     AM --> T["data/filtered/genome_metadata_annotated.tsv<br/>(웹앱 '메타데이터 표')"]
-    F1 --> M["이후 단계는 LASV와 동일<br/>mfeprimer · 판정 · MSA · pixy …"]
+    F1 --> M["이후 단계는 LASV와 동일<br/>chichipes · 판정 · MSA · pixy …"]
 ```
 
 - QC FAIL 사유: `길이 미달 (부분 서열)`, `모호염기(N) 과다`, `제외 목록(exclude list)`. 탈락한 게놈도 메타데이터 표에 남고 `QC FAIL`로 표시됩니다.
 - 새 데이터로 갱신할 때는 `scripts/run_nextstrain_nipah.sh`를 다시 돌린 뒤 파이프라인을 실행하면 클레이드와 제외목록이 함께 바뀝니다.
 
-`config/config.yaml`의 `primer_mismatch_pass`(기본 1)/`probe_mismatch`(기본 0)가 5번 판정 기준을 결정하고, 대시보드의 "⚙ 분석 파라미터 설정" 페이지에서 값을 바꾼 뒤 "분석 다시하기"를 누르면 mfeprimer 재검색 없이 `reconcile`부터만 다시 돌아 결과에 반영됩니다.
+`config/config.yaml`의 `primer_mismatch_pass`(기본 1)/`probe_mismatch`(기본 0)가 5번 판정 기준을 결정하고, 대시보드의 "⚙ 분석 파라미터 설정" 페이지에서 값을 바꾼 뒤 "분석 다시하기"를 누르면 chichipes 재검색 없이 `reconcile`부터만 다시 돌아 결과에 반영됩니다.
 
 ## 문헌 프라이머
 
@@ -118,22 +118,20 @@ flowchart TD
 ## 설치 (처음 한 번)
 
 ```bash
-./setup.sh            # conda/mamba 환경 생성 + mfeprimer 경로 입력 (대화형)
+./setup.sh            # conda/mamba 환경 생성 + chichipes 내려받기 (대화형)
 ./start.sh            # 웹앱 실행
 ```
 
 `setup.sh`가 하는 일: ① mamba / micromamba / conda 중 하나를 찾아 `environment.yml`로 환경(기본 이름 `primer_validation`)을 만들고
-(이미 있으면 그대로 사용, `--update`로 갱신), ② snakemake · mafft · pixy · bgzip · tabix · zstd 동작을 확인하고, ③ **mfeprimer 실행 파일
-경로**를 묻고(실제로 `version`을 실행해 확인), ④ 환경 경로와 mfeprimer 경로를 `config/config.yaml`(`env_prefix`, `mfeprimer_bin`)에 기록합니다.
-`start.sh`와 웹앱이 이 값을 읽으므로 `conda activate`를 따로 하지 않아도 됩니다. mfeprimer는 conda로 설치되지 않는 단독 실행 파일이라
-직접 받아 두어야 하며, 경로는 웹앱의 **"Analysis Parameters"** 페이지에서도 언제든 바꿀 수 있습니다(저장할 때 실제로 실행해 보고 맞을 때만 반영).
+(이미 있으면 그대로 사용, `--update`로 갱신), ② snakemake · mafft · pixy · bgzip · tabix · zstd 동작을 확인하고, ③ **chichipes 실행 파일**을 GitHub 릴리스에서 내려받아(체크섬 확인) `tools/chichipes/`에 두고(실제로 `version`을 실행해 확인), ④ 환경 경로와 chichipes 경로를 `config/config.yaml`(`env_prefix`, `mfeprimer_bin`)에 기록합니다.
+`start.sh`와 웹앱이 이 값을 읽으므로 `conda activate`를 따로 하지 않아도 됩니다. chichipes는 conda로 설치되지 않는 단독 실행 파일(Rust)이라 setup.sh가 받아 두며, 경로는 웹앱의 **"Analysis Parameters"** 페이지에서도 언제든 바꿀 수 있습니다(저장할 때 실제로 실행해 보고 맞을 때만 반영).
 
 ```bash
-./setup.sh --env my_env --mfeprimer /path/to/mfeprimer-4.2.4-linux-amd64 --yes   # 비대화형
+./setup.sh --env my_env --chichipes /path/to/chichipes --yes   # 비대화형
 ```
 
 여러 프로젝트(LASV, Nipah)는 같은 환경을 공유해도 되고(`--env`로 같은 이름 지정), 각자 만들어도 됩니다. 서로 다른 폴더에서 동시에 분석을 돌려도
-작업 파일·잠금(`.snakemake/`)·mfeprimer 인덱스가 모두 프로젝트 폴더 안에 있어 충돌하지 않습니다(CPU만 나눠 씁니다 — 둘을 함께 돌린다면
+작업 파일·잠금(`.snakemake/`)·chichipes 인덱스가 모두 프로젝트 폴더 안에 있어 충돌하지 않습니다(CPU만 나눠 씁니다 — 둘을 함께 돌린다면
 `mfeprimer_cpu`를 코어 수의 절반 정도로 낮추세요).
 
 ## 실행
@@ -165,15 +163,15 @@ probe, fluorophore, source, remark(제조사 제품명 등 자유 메모), proce
 
 필터링 단계에서 통과한 모든 게놈을 **참조유전체와 같은 방향**으로 맞춥니다(참조와 공유하는 11-mer가 역상보 쪽에서 더 많으면 뒤집음, `scripts/orientation.py`). 뒤집은 게놈은 `data/filtered/<seg>_orientation.tsv`와 필터 리포트에 기록됩니다. 덕분에 좌표·증폭 산물 서열·정렬이 모든 게놈에서 같은 방향입니다(LASV S 662개 중 619개, L 366개 중 43개가 반대 방향이었음).
 
-### 판정 방식과 mfeprimer의 관계 (검증 결과)
+### 판정 방식과 chichipes의 관계 (검증 결과)
 
-mfeprimer는 **후보 결합 위치를 찾는 데** 쓰고, 판정에 쓰는 mismatch 개수는 그 위치의 **실제 게놈 염기**와 프라이머를 비교해 다시 셉니다.
-mfeprimer의 `--misMatch`는 3′ 끝 k-mer(기본 9염기) 안의 mismatch만 반영하고 보고 서열도 프라이머 자신이라, 5′ 쪽 mismatch가 0으로 나오기 때문입니다.
+chichipes는 **후보 결합 위치를 찾는 데** 쓰고, 판정에 쓰는 mismatch 개수는 그 위치의 **실제 게놈 염기**와 프라이머를 비교해 다시 셉니다.
+chichipes의 `--misMatch`는 3′ 끝 k-mer(기본 9염기) 안의 mismatch만 반영하고 보고 서열도 프라이머 자신이라, 5′ 쪽 mismatch가 0으로 나오기 때문입니다.
 
 - **검증**: `python3 scripts/audit_recount.py`가 모든 위치·양쪽 가닥을 무차별 대입으로 다시 세어 `mismatch_table.tsv`와 비교합니다(LASV 25개, Nipah 2개 세트 전부 일치).
-- **mfeprimer 원 결과와의 비교 (2026-10-15)**: mfeprimer만 통과시키는 게놈은 5′ 쪽 mismatch ≥2인 경우(LASV P003 98개, P011 208개), 우리만 통과시키는 게놈은 mfeprimer가 `--misMatch 1`에서 놓친 사이트(LASV P001 90개), `--misMatch 2`는 거의 전부 통과시켜 기준으로 부적합(LASV P016~P019: 우리 0건 vs mfeprimer 100%), 프로브 단독은 거의 일치(차이는 증폭 산물 밖 프로브 제외).
-- **두 엔진 비교**: 모든 게놈에 mfeprimer와 게놈 전체 직접 탐색(`scan_fr`)을 함께 돌려 더 나은 쌍을 씁니다. 게놈별 비교는 `output/primers/<ID>/alignment/engine_comparison.tsv`, 세트별 일치율은 `output/summary/engine_concordance.tsv`. mfeprimer가 놓친 쌍은 LASV P004 29개, P020 22개 게놈 등이며, 직접 탐색이 mfeprimer보다 나쁜 경우는 없음.
-- 프로브는 두 프라이머 사이에 있어야 통과. Tm/ΔG/dimer/hairpin은 mfeprimer 계산값 그대로(판정에는 미사용).
+- **chichipes 원 결과와의 비교 (2026-10-15)**: chichipes만 통과시키는 게놈은 5′ 쪽 mismatch ≥2인 경우(LASV P003 98개, P011 208개), 우리만 통과시키는 게놈은 chichipes가 `--misMatch 1`에서 놓친 사이트(LASV P001 90개), `--misMatch 2`는 거의 전부 통과시켜 기준으로 부적합(LASV P016~P019: 우리 0건 vs chichipes 100%), 프로브 단독은 거의 일치(차이는 증폭 산물 밖 프로브 제외).
+- **두 엔진 비교**: 모든 게놈에 chichipes와 게놈 전체 직접 탐색(`scan_fr`)을 함께 돌려 더 나은 쌍을 씁니다. 게놈별 비교는 `output/primers/<ID>/alignment/engine_comparison.tsv`, 세트별 일치율은 `output/summary/engine_concordance.tsv`. chichipes가 놓친 쌍은 LASV P004 29개, P020 22개 게놈 등이며, 직접 탐색이 chichipes보다 나쁜 경우는 없음.
+- 프로브는 두 프라이머 사이에 있어야 통과. Tm/ΔG/dimer/hairpin은 chichipes 계산값 그대로(판정에는 미사용).
 
 ### 표준물질 정의
 
@@ -207,7 +205,7 @@ source, remark, proceed, add_date)에서 관리합니다. 저장하면 파이프
 ## 핵심 기능 점검 (`test.sh`)
 
 ```bash
-./test.sh          # 핵심 점검(약 10초): 도구 확인 + 정답을 아는 합성 게놈으로 mfeprimer·재계산·게놈 직접 탐색·프로브·방향 통일까지 실제로 돌림
+./test.sh          # 핵심 점검(약 10초): 도구 확인 + 정답을 아는 합성 게놈으로 chichipes·재계산·게놈 직접 탐색·프로브·방향 통일까지 실제로 돌림
 ./test.sh --full   # + 전체 테스트, snakemake -n, 실제 결과 감사(audit_recount / audit_pairs / audit_strands), 두 엔진 일치 확인
 ```
 
@@ -217,8 +215,8 @@ source, remark, proceed, add_date)에서 관리합니다. 저장하면 파이프
 ## 테스트
 
 `tests/`에 핵심 파싱/좌표 로직(3' 말단 방향 판정, whole-genome orientation 정규화,
-mfeprimer dimer/hairpin 리포트 파서 등 — 실제로 한 번씩 버그가 났던 부분들)에 대한 pytest
-회귀 테스트가 있습니다. population 데이터나 mfeprimer 실행 없이 순수 함수만 검증하므로 빠르게
+chichipes dimer/hairpin 리포트 파서 등 — 실제로 한 번씩 버그가 났던 부분들)에 대한 pytest
+회귀 테스트가 있습니다. population 데이터나 chichipes 실행 없이 순수 함수만 검증하므로 빠르게
 돕니다.
 
 ```bash
@@ -240,7 +238,7 @@ pytest tests/ -v
 
 | 모듈 | 단계 |
 |---|---|
-| `rules_data.smk` | fetch → 헤더 정리 → 길이/N 필터 → 필터 결과 기록 → mfeprimer 인덱스 |
+| `rules_data.smk` | fetch → 헤더 정리 → 길이/N 필터 → 필터 결과 기록 → chichipes 인덱스 |
 | `rules_matching.smk` | primer 매치, probe 완전일치, reconcile(통과 판정), 집계 |
 | `rules_standards.smk` | 표준물질 매치·상세, 표준물질 대표성 |
 | `rules_groups.smk` | 그룹 합집합, 세트 간 교차 결합 |
@@ -257,7 +255,7 @@ config/
   standards.tsv                            # 표준물질 매니페스트 → kdca_standard_{s,l}.fasta(_metadata.tsv) 자동 생성
   set_groups.tsv                           # "ALL" 합집합 조합 정의
 scripts/
-  virus_profile.py, standards_common.py, mfe_common.py   # 프로필 / 표준물질 정의 / mfeprimer 공용 함수
+  virus_profile.py, standards_common.py, mfe_common.py   # 프로필 / 표준물질 정의 / chichipes 공용 함수
   fetch_one.sh, rename_headers.py, filter.py, filter_status.py   # 1~2단계
   build_index.py, run_primer.py, run_probe.py      # 3~4단계 (population + 표준물질 공용)
   reconcile.py, aggregate.py                       # 5단계 (population + 표준물질 공용)
@@ -315,7 +313,7 @@ python3 pipeline_snakemake/webapp/server.py --port 8765
   보여주므로, 실제 서열 정렬 행과 글자 수/컬럼이 1:1로 맞습니다. F/R의 위치는 더 이상 mafft
   `--adjustdirection`로 자동 추측하지 않습니다 -- 수백 개의 긴 amplicon과 함께 정렬되는 짧고(~20nt)
   degenerate한 프라이머는 그 추측이 가끔 틀렸고(VendorD_S_PREV_2에서 REVERSE가 FORWARD 자리에 겹쳐
-  뜨는 버그로 발견), 대신 mfeprimer의 amplicon 추출 규약(F는 항상 그대로, R은 항상 reverse-complement
+  뜨는 버그로 발견), 대신 chichipes의 amplicon 추출 규약(F는 항상 그대로, R은 항상 reverse-complement
   해야 amplicon 끝에 붙는다는 점)을 직접 이용해 결정적으로 배치합니다. Probe만 진짜 방향이 불확실해서
   두 방향 다 정렬해보고 실제 population consensus에 더 깔끔하게(자기 길이에 가깝게, mismatch 적게)
   들어맞는 쪽을 선택합니다(`scripts/msa_common.py`).
@@ -348,7 +346,7 @@ python3 pipeline_snakemake/webapp/server.py --port 8765
   두 데이터셋의 accession 집합이 100% 겹치지 않습니다(예: 배포된 LASV S 트리는 837 tip, 우리
   population DB는 662개 서열 — 교집합만 매칭해서 표시).
 - **데이터 업데이트 / 분석 다시하기 버튼**: "데이터 업데이트"는 nextstrain에서 최신 서열/메타데이터를
-  다시 받고 mfeprimer 인덱스까지 재생성(`snakemake --forcerun fetch_raw`), "분석 다시하기"는 현재
+  다시 받고 chichipes 인덱스까지 재생성(`snakemake --forcerun fetch_raw`), "분석 다시하기"는 현재
   데이터로 전체 세트 분석을 처음부터 재계산합니다. 둘 다 백그라운드 job으로 실행되고, 클릭하면 모달
   창이 뜨면서 snakemake 로그가 실시간으로 그대로 스크롤됩니다(`/api/jobs/<id>`가 `log_tail`로 로그
   마지막 N줄을 함께 반환). 모달을 닫아도 job은 서버에서 계속 실행되고, 사이드바의 짧은 상태 텍스트는
@@ -357,13 +355,13 @@ python3 pipeline_snakemake/webapp/server.py --port 8765
 새로 분석한 세트는 `output/user_sets/<이름>/result.json`에 캐시되어 서버를 재시작해도 유지됩니다.
 API만 필요하면 `GET /api/overview`, `GET /api/sets`, `GET /api/sets/<id>`, `POST /api/analyze` 참고.
 
-## 참고: mfeprimer search의 3'-말단 시드 한계
+## 참고: chichipes search의 3'-말단 시드 한계
 
 `refgenome_binding` 단계에서 미스매치 허용치를 6까지 넉넉하게 줬는데도 "NO MATCH"로 뜨는 경우가 있습니다
 (예: `INTRON_GPC_2`의 R 프라이머). 직접 전수조사해보면 실제로는 2개 미스매치로 결합 가능한 자리가 있는데,
-그 미스매치가 프라이머 3' 말단 쪽 k-mer 시드 구간(기본 k=9) 안에 몰려있으면 mfeprimer가 시드 자체를
+그 미스매치가 프라이머 3' 말단 쪽 k-mer 시드 구간(기본 k=9) 안에 몰려있으면 chichipes가 시드 자체를
 못 찾아서 해당 자리를 아예 리포트하지 않습니다(-m 옵션은 시드를 찾은 "이후" 확장 단계에서만 적용됨).
-다만 3' 말단 미스매치는 실제 PCR 신장에도 치명적이라, 이 경우 mfeprimer의 "NO MATCH" 판정이 생물학적
+다만 3' 말단 미스매치는 실제 PCR 신장에도 치명적이라, 이 경우 chichipes의 "NO MATCH" 판정이 생물학적
 결론과도 맞아떨어집니다 &mdash; 버그라기보다는 보수적인(안전한) 방향의 도구 특성입니다.
 
 ## v1과의 차이
@@ -377,7 +375,7 @@ API만 필요하면 `GET /api/overview`, `GET /api/sets`, `GET /api/sets/<id>`, 
 ## 서드파티 라이선스와 인용
 
 사용한 프로그램·라이브러리·데이터의 라이선스, 재배포 가능 여부, 논문에 넣을 인용은 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)에 정리했습니다.
-핵심: **MFEprimer는 재배포하지 말고 사용자가 직접 설치**(논문에는 Wang et al. 2019 NAR 인용), Nextstrain 데이터와 nextstrain/nipah 파일은 저장소에 넣지 않음,
+핵심: 검색 엔진은 이 프로젝트의 **chichipes**(MFEprimer 4.2.4 호환, 별도 릴리스로 배포; MFEprimer는 사용·포함하지 않음. 호환 기준인 Wang et al. 2019 NAR은 논문에 인용), Nextstrain 데이터와 nextstrain/nipah 파일은 저장소에 넣지 않음,
 PearTree 번들은 직접 내려받기:
 
 ```bash
