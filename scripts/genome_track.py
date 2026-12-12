@@ -12,7 +12,7 @@ def _esc(s):
 
 def genome_track_svg(set_id, ref_seq, hits, width=900, pad_bp=25, max_letter_window=420):
     """hits: list of dicts with keys role, oligo_id, found(bool), start, end, strand, mismatches.
-    Coordinates are 0-based half-open, as reported by mfeprimer search."""
+    Coordinates are 0-based half-open, as reported by chichipes search."""
     found_hits = [h for h in hits if h["found"]]
     ref_len = len(ref_seq)
 

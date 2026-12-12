@@ -8,9 +8,9 @@ The pictures contain NO nucleotides: each primer position is a square (grey = ma
 binding result can be shown in the public repository without publishing a primer or genome sequence. Set names and vendors
 are not printed either (sets are called "set A"); only the public genome accession is shown.
 
-  1. hidden mismatch: mfeprimer's report text is the primer itself, so only mismatches inside its 3' seed show up in it; the
+  1. hidden mismatch: chichipes's report text is the primer itself, so only mismatches inside its 3' seed show up in it; the
      recount against the genome bases finds the mismatch further toward the 5' end.
-  2. missed site: mfeprimer found no amplicon at all in this genome (its 3' k-mer seed does not hit), the independent
+  2. missed site: chichipes found no amplicon at all in this genome (its 3' k-mer seed does not hit), the independent
      whole-genome scan finds a primer pair that passes.
 Needs the results of a finished run (data/filtered, output/primers).
 """
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import mfe_common as M  # noqa: E402
 
-SEED = 9            # mfeprimer's default 3' seed (--misEnd): mismatches inside it are visible in its report text
+SEED = 9            # chichipes's default 3' seed (--misEnd): mismatches inside it are visible in its report text
 THREE_P = 2         # config three_prime_consecutive_match
 
 
@@ -100,7 +100,7 @@ def primer_row(x, y, label, ok, note, seed=True):
     if seed:
         sx = x + 150 + (n - SEED) * 16
         s.append(f'<line x1="{sx}" y1="{y + 21}" x2="{x + 150 + w}" y2="{y + 21}" stroke="{SOFT}" stroke-width="1.5"/>')
-        s.append(text(sx, y + 34, f"3′ seed ({SEED} nt): the only part mfeprimer's text reflects", 11, "400", SOFT))
+        s.append(text(sx, y + 34, f"3′ seed ({SEED} nt): the only part chichipes's text reflects", 11, "400", SOFT))
     s.append(text(x + 150 + w + 16, y + 11, note, 13, "400", INK))
     return "".join(s)
 
@@ -146,11 +146,11 @@ def example_hidden(set_id, genome, rep, rec, prim):
     pr = [r for r in read_tsv(ROOT / f"output/primers/{set_id}/alignment/mismatch_table.tsv") if r["genome_id"] == genome][0]
     body = amplicon(40, 100, 740, amp, (int(pr["probe_start"]), int(pr["probe_end"])), len(F), len(R),
                     (rec["f_pos"]["start"], rec["f_pos"]["end"]), (rec["r_pos"]["start"], rec["r_pos"]["end"]))
-    body += primer_row(20, 165, f"as mfeprimer reports it", seen, f"{row}: {rep['f_mismatch' if role == 'F' else 'r_mismatch']} mismatch", seed=False)
+    body += primer_row(20, 165, f"as chichipes reports it", seen, f"{row}: {rep['f_mismatch' if role == 'F' else 'r_mismatch']} mismatch", seed=False)
     body += primer_row(20, 215, "on the genome bases", real, f"{row}: {len(mm_pos)} mismatches")
-    body += verdict(20, 275, "mfeprimer only", [f"forward {rep['f_mismatch']} / reverse {rep['r_mismatch']} mismatches", "→ passes the ≤ 1 rule"], True, "#cf222e")
+    body += verdict(20, 275, "chichipes only", [f"forward {rep['f_mismatch']} / reverse {rep['r_mismatch']} mismatches", "→ passes the ≤ 1 rule"], True, "#cf222e")
     body += verdict(430, 275, "this tool (recount)", [f"forward {rec['f_mismatch']} / reverse {rec['r_mismatch']} mismatches", "→ NOT validated (needs ≤ 1 each)"], False, "#1a7f37")
-    return card(f"1 · A mismatch that mfeprimer's report does not show — genome {genome}",
+    return card(f"1 · A mismatch that chichipes's report does not show — genome {genome}",
                 "Real result of set A against a public genome. Grey = base matches the genome, red = mismatch. No sequences are drawn.", body, 365)
 
 
@@ -165,11 +165,11 @@ def example_missed(set_id, genome, row, prim):
                     (own["f_pos"]["start"], own["f_pos"]["end"]), (own["r_pos"]["start"], own["r_pos"]["end"]))
     body += primer_row(20, 165, "forward primer", fv, f"{sum(1 for o in fv if not o)} mismatch, 3′ end intact", seed=False)
     body += primer_row(20, 200, "reverse primer", rv, f"{sum(1 for o in rv if not o)} mismatch, 3′ end intact", seed=False)
-    body += verdict(20, 250, "mfeprimer only", ["no amplicon found in this genome", "→ counted as NOT detected"], False, "#cf222e")
+    body += verdict(20, 250, "chichipes only", ["no amplicon found in this genome", "→ counted as NOT detected"], False, "#cf222e")
     body += verdict(430, 250, "this tool (genome scan)", [f"forward {own['f_mismatch']} / reverse {own['r_mismatch']} mismatches, 3′ ends intact",
                                                          "probe exact inside the amplicon → validated"], True, "#1a7f37")
-    return card(f"2 · A binding site that mfeprimer misses — genome {genome}",
-                "Real result of set B. mfeprimer finds sites through a 3′ k-mer seed; the whole-genome scan checks every window.", body, 345)
+    return card(f"2 · A binding site that chichipes misses — genome {genome}",
+                "Real result of set B. chichipes finds sites through a 3′ k-mer seed; the whole-genome scan checks every window.", body, 345)
 
 
 def main():

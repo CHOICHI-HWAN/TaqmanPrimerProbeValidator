@@ -53,7 +53,7 @@
         <summary>🛠 설계</summary>
         <button id="litBtn" class="btn btn-secondary btn-block">📚 문헌 프라이머</button>
         <button id="redesignBtn" class="btn btn-secondary btn-block" title="리니지(클레이드)별로 varVAMP로(또는 PrimerHunter·커버리지 우선으로) 프라이머·프로브를 새로 설계하고 실제 검증 결과를 봅니다">🛠 리니지별 재설계</button>
-        <button id="engineBtn" class="btn btn-secondary btn-block" title="Go로 만든 Probe 설계 엔진이 파이썬 결과(정답지)와 같은지 실제 세트로 검사합니다">🧪 엔진 검증 (Go)</button>
+        <button id="engineBtn" class="btn btn-secondary btn-block" title="chichipes 엔진(Probe 설계·전체 유전체 스캔)이 파이썬 결과(정답지)와 같은지 실제 세트로 검사합니다">🧪 엔진 검증 (chichipes)</button>
       </details>
       <details class="menu-group" data-menu="info">
         <summary>📊 데이터 · 정보</summary>
@@ -73,7 +73,7 @@
         <button id="reportBtn" class="btn btn-secondary btn-block" title="모든 세트의 종합 분석 결과를 세트당 1페이지씩 PDF로 정리합니다">📄 종합 리포트 PDF 생성</button>
       </details>
       <div class="pipeline-btn-row">
-        <button id="fetchDataBtn" class="btn btn-secondary" title="Nextstrain에서 최신 서열/메타데이터를 새로 받고 mfeprimer 인덱스를 다시 만듭니다">데이터 업데이트</button>
+        <button id="fetchDataBtn" class="btn btn-secondary" title="Nextstrain에서 최신 서열/메타데이터를 새로 받고 검색용 파일(.fai)을 다시 만듭니다">데이터 업데이트</button>
         <button id="rerunBtn" class="btn btn-secondary" title="현재 데이터로 전체 세트 분석을 처음부터 다시 계산합니다">분석 다시하기</button>
       </div>
       </div>
@@ -128,7 +128,7 @@
         <h2>분석 파라미터 설정</h2>
         <div class="note" style="margin-bottom:16px;">
           <code>config/config.yaml</code>에 저장됩니다. mismatch 관련 값은 저장 후 "분석 다시하기"를
-          눌러야 기존 세트 결과에 반영됩니다(mfeprimer 재검색 없이 판정 기준만 다시 계산하므로 빠릅니다).
+          눌러야 기존 세트 결과에 반영됩니다(chichipes 재검색 없이 판정 기준만 다시 계산하므로 빠릅니다).
         </div>
         <div class="form-grid">
           <label>목표 Coverage (%)
@@ -143,36 +143,36 @@
           <label>3' 말단 연속 매치 요구 염기수 (기본 2)
             <input id="pThreePrime" type="number" step="1" min="0" max="10">
           </label>
-          <label>mfeprimer CPU 코어 수
+          <label>chichipes CPU 코어 수
             <input id="pMfeprimerCpu" type="number" step="1" min="1" max="256">
           </label>
-          <label title="MFEprimer 없이 전체 유전체를 훑는 검색(F/R 쌍·Probe)을 어떤 엔진으로 돌릴지. 두 엔진의 결과는 같습니다(엔진 검증 메뉴에서 확인). go는 약 12배 빠르며 go/scan 실행 파일이 필요합니다(없으면 자동으로 python).">전체 유전체 스캔 엔진
-            <select id="pScanEngine"><option value="python">python (기본)</option><option value="go">go (빠름, 실험)</option></select>
+          <label title="전체 유전체를 훑는 검색(F/R 쌍·Probe)을 어떤 엔진으로 돌릴지. 두 엔진의 결과는 같습니다(엔진 검증 메뉴에서 확인). chichipes가 훨씬 빠르며 chichipes 실행 파일이 필요합니다(없으면 자동으로 python).">전체 유전체 스캔 엔진
+            <select id="pScanEngine"><option value="python">python (기본)</option><option value="chichipes">chichipes (빠름)</option></select>
           </label>
         </div>
         <h3 style="margin:18px 0 6px;">실행 도구</h3>
-        <label>mfeprimer 실행 파일 경로
+        <label>chichipes 실행 파일 경로
           <div style="display:flex;gap:6px;align-items:center;">
-            <input id="pMfeprimerBin" type="text" spellcheck="false" placeholder="/path/to/mfeprimer-4.2.4-linux-amd64 (비워 두면 자동 탐색)" style="flex:1;font-family:var(--font-mono);">
+            <input id="pMfeprimerBin" type="text" spellcheck="false" placeholder="/path/to/chichipes (비워 두면 자동 탐색)" style="flex:1;font-family:var(--font-mono);">
             <button id="checkMfeprimerBtn" type="button" class="btn btn-secondary">확인</button>
           </div>
         </label>
         <div id="mfeprimerStatus" class="note" style="margin:4px 0 0;"></div>
         <div class="note" style="margin:6px 0 0;">
-          mfeprimer는 conda로 설치되지 않는 단독 실행 파일이라 직접 받아 경로를 지정해야 합니다
+          chichipes는 conda로 설치되지 않는 단독 실행 파일(Rust)이라 직접 받아 경로를 지정해야 합니다
           (<code>setup.sh</code>가 처음에 이 값을 묻고, 여기서 언제든 바꿀 수 있습니다). 저장하면 실제로 실행해 보고
-          mfeprimer가 맞을 때만 반영하며, 새 경로는 다음 분석부터 바로 쓰입니다.
+          chichipes(또는 MFEprimer 4.2.4 호환 엔진)가 맞을 때만 반영하며, 새 경로는 다음 분석부터 바로 쓰입니다.
         </div>
         <div id="toolsInfo" class="note" style="margin:8px 0 0;"></div>
         <div class="note" style="margin:6px 0 0;">
-          mfeprimer의 <code>--virus</code>/degenerate 검색은 기본값이 4코어라서, 이 값을 머신의 실제
+          chichipes의 <code>--virus</code>/degenerate 검색은 기본값이 4코어라서, 이 값을 머신의 실제
           코어 수에 맞게 올려두면 "새 프라이머 세트 분석"과 파이프라인 재실행이 훨씬 빨라집니다
-          (인덱싱은 16, dimer는 2가 mfeprimer 자체 기본값이며 동일하게 이 값을 적용합니다; hairpin/probe
-          검색은 mfeprimer에 CPU 옵션이 없어 영향받지 않습니다).
+          (dimer에도 같은 값을 적용합니다; hairpin/probe
+          검색은 CPU 옵션이 없어 영향받지 않습니다).
         </div>
         <div class="note" style="margin:10px 0 16px;color:var(--warn);">
           ⚠ 3' 말단 연속 매치 조건은 저장 후 "분석 다시하기"를 눌러야 반영됩니다 — probe mismatch/target
-          coverage와 달리 mfeprimer 결과를 다시 계산해야 하는 값이라 reconcile만으로는 부족합니다.
+          coverage와 달리 chichipes 결과를 다시 계산해야 하는 값이라 reconcile만으로는 부족합니다.
         </div>
         <div class="form-actions">
           <button id="saveParamsBtn" class="btn btn-primary">저장</button>
