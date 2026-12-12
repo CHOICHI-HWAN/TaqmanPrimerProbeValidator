@@ -43,7 +43,7 @@ curl -L -o webapp/static/vendor/peartree.bundle.min.js \
 
 | 프로그램 | 버전 | 라이선스 | 비고 |
 |---|---|---|---|
-| **MFEprimer** | 4.2.4 | **명시된 라이선스 파일 없음** | 아래 §3 참고 — **재배포 금지로 간주** |
+| **chichipes** | 0.8.x | GPL-3.0-or-later (이 프로젝트 자체 엔진) | 아래 §3 참고 — 별도 릴리스(`chichipes-v*`)로 배포. MFEprimer 코드는 사용하지 않음 |
 | Snakemake | 9.27.0 | MIT | |
 | MAFFT | 7.526 | BSD-3-Clause | conda-forge 빌드(기본 소스). 확장판(`with-extensions`)의 별도 조건은 해당 없음 |
 | pixy | 2.2.3 | MIT (Kieran Samuk) | PyPI 이름이 다른 패키지와 겹쳐 git 커밋으로 고정 설치 (`environment.yml`) |
@@ -65,13 +65,14 @@ seqkit MIT, git GPL-2.0-or-later. 이 도구들은 Nextstrain 워크플로가 �
 컴파일러 런타임(libgcc 등, GCC 예외 조항 있음), readline/gawk(GPL-3), libiconv/gmp/mpfr(LGPL), 최적화 솔버 COIN-OR(EPL-2.0, Snakemake 의존성)이며
 모두 conda가 설치하는 별도 바이너리라 우리 저장소에는 포함되지 않습니다.
 
-## 3. MFEprimer — 가장 주의할 항목
+## 3. chichipes (검색 엔진) 와 MFEprimer
 
-- 저장소에 포함하지 않았고(`mfeprimer_bin`으로 경로만 지정, `setup.sh`가 경로를 물음), 앞으로도 **포함·미러링·재업로드하지 마세요**.
-- 공식 사이트(<https://www.mfeprimer.com/license/>)는 "명령줄 도구와 온라인 서버는 비영리·영리 모두 무료"라고만 밝히며, 재배포 조건이나 OSI 오픈소스
-  라이선스 전문은 확인되지 않았습니다. 바이너리에도 LICENSE 파일이 없습니다. 재배포·상업적 번들링이 필요하면 저자(quwubin@gmail.com)에게 문의하세요.
-- **논문에는 반드시 인용**: Wang K, Li H, Xu Y, Shao Q, Yi J, Wang R, Qu W. *MFEprimer-3.0: quality control for PCR primers.* Nucleic Acids Res. 2019.
-  doi:10.1093/nar/gkz351 (프로그램 도움말이 요구하는 인용). 필요하면 2.0(doi:10.1093/nar/gks552), 1.0(doi:10.1093/bioinformatics/btn614)도.
+- **chichipes**는 이 프로젝트가 만든 단독 실행 파일(Rust)입니다. MFEprimer 4.2.4와 같은 명령·입출력·수치를 내도록 **공개된 열역학 문헌과 입력→출력 비교 실험만으로**
+  처음부터 새로 작성했고, MFEprimer의 소스 코드나 바이너리를 사용·디컴파일하지 않았습니다. GPL-3.0-or-later이며 `chichipes-v*` 태그의 릴리스로 배포합니다.
+  `setup.sh`가 내 컴퓨터용 파일을 내려받아 `SHA256SUMS.txt`로 확인하고 `tools/chichipes/`에 둡니다(`mfeprimer_bin` 키로 경로 지정; 키 이름은 호환을 위해 그대로).
+- **MFEprimer는 사용하지도 저장소에 포함하지도 않습니다.** 다만 호환 대상(검증 기준)이므로 **논문에는 인용**하세요:
+  Wang K, Li H, Xu Y, Shao Q, Yi J, Wang R, Qu W. *MFEprimer-3.0: quality control for PCR primers.* Nucleic Acids Res. 2019. doi:10.1093/nar/gkz351.
+  MFEprimer 공식 사이트(<https://www.mfeprimer.com/license/>)는 재배포 조건을 밝히지 않았으므로 **MFEprimer 바이너리를 포함·미러링·재업로드하지 마세요**.
 - 과거에 만든 `pipeline_snakemake_demo`(환경 tarball + mfeprimer 바이너리 동봉)와 `packaging/` 꾸러미는 **공개용이 아닙니다**.
 
 ## 4. 데이터
@@ -88,6 +89,6 @@ seqkit MIT, git GPL-2.0-or-later. 이 도구들은 Nextstrain 워크플로가 �
 
 1. `git log --all -p | grep -E "^\+.*[ACGTRYSWKMBDHVN]{22,}"`로 이력에 비공개 서열이 없는지 다시 확인 (2026-10-14 확인 결과: 이력의 긴 서열은 모두 논문에 공개된 프라이머와 그 출처 인용뿐).
 2. (처리됨) 예전의 "대외비 — 외부 공유 금지" 배너는 제거했고, 화면 상단과 PDF 표지에는 "in silico 예측 — 실험으로 확인 필요" 안내가 표시됩니다.
-3. 논문 Methods/Acknowledgements에 §2–§4의 인용을 넣으세요: MFEprimer, MAFFT(Katoh & Standley 2013), pixy(Korunes & Samuk 2021), Snakemake(Mölder 2021), Nextstrain(Hadfield 2018), Nextclade/Augur(Nipah 클레이드), IQ-TREE(Nipah 클레이드), 사용한 데이터의 GenBank 원 저자.
-4. MFEprimer 재배포 여부는 저자 확인 전까지 "사용자가 직접 설치"로 유지.
+3. 논문 Methods/Acknowledgements에 §2–§4의 인용을 넣으세요: chichipes(이 프로젝트)와 호환 기준인 MFEprimer-3.0, MAFFT(Katoh & Standley 2013), pixy(Korunes & Samuk 2021), Snakemake(Mölder 2021), Nextstrain(Hadfield 2018), Nextclade/Augur(Nipah 클레이드), IQ-TREE(Nipah 클레이드), 사용한 데이터의 GenBank 원 저자.
+4. MFEprimer 바이너리는 어떤 경우에도 포함하지 않습니다(엔진은 chichipes).
 5. 이 파일의 버전·라이선스 칸은 환경을 갱신할 때마다 다시 확인.

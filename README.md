@@ -13,19 +13,19 @@ Detailed documentation (pipeline steps, settings, dashboard features, directory 
 
 ## Features
 
-1) **Exact mismatch counting.** mfeprimer's reported primer text hides mismatches toward the 5′ end and sites its seed step misses. Every site is therefore recounted on the **genome bases**, and mfeprimer and an independent genome scan are both run (the better result is kept). A probe only counts when it lies inside the amplicon.
+1) **Exact mismatch counting.** the engine's reported primer text hides mismatches toward the 5′ end and sites its seed step misses. Every site is therefore recounted on the **genome bases**, and chichipes and an independent genome scan are both run (the better result is kept). A probe only counts when it lies inside the amplicon.
 
    <details><summary><b>▶ Example: real cases from this tool's results</b></summary>
 
    Each square is one base of a primer (5′ → 3′); **grey** = matches the genome, **red** = does not. No sequences are drawn (see [What is not in this repository](#what-is-not-in-this-repository)). Generated from the pipeline's own results by [`docs/make_examples.py`](docs/make_examples.py).
 
-   **① A mismatch that mfeprimer's report does not show.** mfeprimer's report text is the primer itself, so only mismatches inside its 3′ seed appear in it. The recount on the genome bases finds the second mismatch toward the 5′ end, and the genome no longer passes the ≤ 1 rule. (In this edition's data, 1 genome of this set behaves like this.)
+   **① A mismatch that the engine's report does not show.** the engine's report text is the primer itself, so only mismatches inside its 3′ seed appear in it. The recount on the genome bases finds the second mismatch toward the 5′ end, and the genome no longer passes the ≤ 1 rule. (In this edition's data, 1 genome of this set behaves like this.)
 
-   ![A mismatch hidden in mfeprimer's report](docs/media/example_hidden_mismatch.svg)
+   ![A mismatch hidden in the engine's report](docs/media/example_hidden_mismatch.svg)
 
-   **② A binding site that mfeprimer misses.** mfeprimer found no amplicon in this genome at all, so on its own it would count the genome as *not detected*. The independent whole-genome scan finds a primer pair (1 mismatch each, 3′ ends intact) with an exact probe inside the amplicon. (Shown from the LASV edition: no genome of the Nipah data needed this rescue.)
+   **② A binding site that chichipes misses.** chichipes found no amplicon in this genome at all, so on its own it would count the genome as *not detected*. The independent whole-genome scan finds a primer pair (1 mismatch each, 3′ ends intact) with an exact probe inside the amplicon. (Shown from the LASV edition: no genome of the Nipah data needed this rescue.)
 
-   ![A site mfeprimer misses](https://raw.githubusercontent.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator/main/docs/media/example_missed_site.svg)
+   ![A site chichipes misses](https://raw.githubusercontent.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator/main/docs/media/example_missed_site.svg)
 
    </details>
 
@@ -39,7 +39,7 @@ Detailed documentation (pipeline steps, settings, dashboard features, directory 
 
 6) **Standard-material check** including partial matches (red = probe or primer 3′-end mismatch, yellow = tolerated primer mismatch), self-/cross-dimer and hairpin screening, gene-conservation view, Excel import/export.
 
-7) **Self-testing.** `./test.sh` runs synthetic genomes with a known answer through the real mfeprimer; `./test.sh --full` also audits the real results.
+7) **Self-testing.** `./test.sh` runs synthetic genomes with a known answer through the real chichipes; `./test.sh --full` also audits the real results.
 
 8) **Design and re-design.** A probe-design card per set (own TaqMan rules + Primer3, IUPAC codes, host scope, every candidate validated with the real pipeline) and a clade-wise **re-design** page (varVAMP, PrimerHunter, and a *coverage-first* tool that picks F / R / Probe so that the genomes passing this pipeline's own rule are as many as possible; standard material: ignore / prefer / require).
 
@@ -47,7 +47,7 @@ Detailed documentation (pipeline steps, settings, dashboard features, directory 
 
 10) **Primer mapping map.** The reference genome with its genes, the **standard materials placed on it with blastn**, and the F / Probe / R binding of the sets you pick (drag a set to reorder the rows), with a **coverage curve** under it: how many genomes pass as the tolerated number of mismatches grows, overall or per clade. The genome window also shows a one-line metadata summary (when · where · clade · host).
 
-11) **Optional Go engines.** `go/probedesign` and `go/scan` reproduce the Python probe design and whole-genome scan result for result (checked on every set). Switch with `scan_engine: python | go`; the **Engine check** page compares the two. Go is not required.
+11) **Fast scan engine.** `chichipes scan` and `chichipes probedesign` reproduce the Python whole-genome scan and probe design result for result (checked on every set), about 100× faster. Switch with `scan_engine: python | chichipes`; the **Engine check** page compares the two.
 
 ## Schematic
 
@@ -82,11 +82,10 @@ Code: **v0.1.5 (MARV edition)**   ·   Tested on Ubuntu 24.04, x86_64
 | | |
 |---|---|
 | conda / mamba / micromamba | creates the environment (snakemake, mafft, pixy, htslib …) |
-| **mfeprimer 4.2.4** | **not included and not on conda — install it yourself (steps 3–4 below)** |
+| **chichipes** | **the search engine (single binary, MFEprimer 4.2.4 compatible); `./setup.sh` downloads it (steps 3–4 below)** |
 | internet | genome download; the optional tree viewer |
 | Chrome (optional) | only for the PDF report export |
 | blastn (optional) | places the standard materials on the reference (mapping map, standard representativeness); without it the mafft placement is used |
-| Go ≥ 1.21 (optional) | builds `go/probedesign` and `go/scan` (the Go engines); not needed to run the pipeline |
 
 **1)  Get the code**
 
@@ -96,28 +95,28 @@ cd TaqmanPrimerProbeValidator
 git checkout marv
 ```
 
-**2)  Create the environment** (asks for the mfeprimer path in step 4; safe to re-run)
+**2)  Create the environment** (downloads chichipes in step 4; safe to re-run)
 
 ```bash
 ./setup.sh                       # = mamba env create -f environment.yml, then records the paths in config/config.yaml
 conda activate primer_validation # only needed to run snakemake yourself; ./start.sh does not need it
 ```
 
-**3)  Download mfeprimer** — a single static binary (MFEprimer v4.2.4, linux-amd64) from the official site <https://www.mfeprimer.com/>.
-It is not redistributed here: the official site gives no redistribution terms, so each user downloads it separately.
+**3)  Get chichipes** — the search engine, a single binary (Rust; compatible with MFEprimer 4.2.4: same commands, same output files, same numbers, usually tens to hundreds of times faster).
+`./setup.sh` downloads the release for your computer from this repository's [Releases](https://github.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator/releases) (tags `chichipes-v*`, Linux / macOS / Windows, checked against `SHA256SUMS.txt`) into `tools/chichipes/`. You can also download it yourself:
 
 ```bash
-chmod +x /path/to/mfeprimer-4.2.4-linux-amd64
-/path/to/mfeprimer-4.2.4-linux-amd64 version     # prints the version if it works
+tar xzf chichipes-v0.8.2-linux-amd64.tar.gz
+chmod +x chichipes && ./chichipes version     # prints the version if it works
 ```
 
-**4)  Tell the pipeline where mfeprimer is** (any one of these):
+**4)  Tell the pipeline where chichipes is** (nothing to do after `./setup.sh`; otherwise any one of these):
 
-- answer the prompt of `./setup.sh`, or run `./setup.sh --mfeprimer /path/to/mfeprimer-4.2.4-linux-amd64 --yes`
-- set `mfeprimer_bin: "/path/to/mfeprimer-4.2.4-linux-amd64"` in `config/config.yaml`
+- `./setup.sh --chichipes /path/to/chichipes --yes`
+- set `mfeprimer_bin: "/path/to/chichipes"` in `config/config.yaml` (the key keeps its old name so existing configs keep working)
 - type it on the dashboard’s **Analysis Parameters** page (it is executed once to check it)
-- export `MFEPRIMER_BIN=/path/to/mfeprimer-4.2.4-linux-amd64`
-- leave it empty to auto-discover a binary under `../*/mfeprimer/` or on `PATH`
+- export `MFEPRIMER_BIN=/path/to/chichipes`
+- leave it empty to use `tools/chichipes/chichipes` or a `chichipes` on `PATH`
 
 **5)  Check the installation** (about 10 seconds; every line should be ✔)
 
@@ -139,7 +138,7 @@ The tool was developed and tested on **Linux (Ubuntu 24.04)**. The Docker setup 
 | system | how |
 |---|---|
 | **Windows** (10/11) | **Docker Desktop** (recommended, below) or **WSL2** (then follow the Linux steps inside Ubuntu). Native Windows is not supported: mafft, htslib and pixy have no Windows builds. |
-| **macOS** (Intel / Apple silicon) | **Docker Desktop** (below), or natively with Miniforge: `./setup.sh` and mfeprimer’s macOS binary from <https://www.mfeprimer.com/> (untested; if the environment step fails, use Docker). |
+| **macOS** (Intel / Apple silicon) | **Docker Desktop** (below), or natively with Miniforge: `./setup.sh` (it downloads the macOS build of chichipes) (untested; if the environment step fails, use Docker). |
 | **Linux** | the Installation steps above, or Docker. |
 
 **WSL2 on Windows 11** (PowerShell as administrator, then inside Ubuntu follow the Linux steps above):
@@ -150,11 +149,10 @@ The tool was developed and tested on **Linux (Ubuntu 24.04)**. The Docker setup 
 4. Large genomes (MPXV, VARV) need several GB per job and WSL gets only half of the PC's memory by default. If a job is killed for lack of memory, run it with fewer parallel jobs (`snakemake --cores 2`, or `--cores 1`), or raise the limit: write `[wsl2]` and `memory=20GB` into `%UserProfile%\.wslconfig`, then `wsl --shutdown` and start Ubuntu again.
 5. The PDF report button needs Chrome, which WSL does not have by default.
 
-**With Docker** (the container is Linux, so download the **linux-amd64** mfeprimer — step 3 above — even on Windows/macOS; Apple-silicon Macs run it through emulation, which is slower):
+**With Docker** (the container is Linux and downloads the **linux-amd64** chichipes while the image is built, on Windows/macOS too; Apple-silicon Macs run it through emulation, which is slower):
 
 ```bash
 git clone https://github.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator.git && cd TaqmanPrimerProbeValidator && git checkout marv
-export MFEPRIMER_BIN=/full/path/to/mfeprimer-4.2.4-linux-amd64        # PowerShell: $env:MFEPRIMER_BIN="C:\tools\mfeprimer-4.2.4-linux-amd64"
 docker compose run --rm app ./test.sh                                 # check the installation
 docker compose up --build                                             # dashboard at http://localhost:8767
 ```
@@ -229,7 +227,7 @@ and `tests/test_no_sequences_in_repo.py` checks automatically and fails if a seq
 
 **Licence.** This project's GPL-3.0-or-later licence covers the code written for it. It does not apply to the software and data below. Details: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-- **MFEprimer** is independent third-party software and is not included. Its official site gives no redistribution terms, so each user downloads it from <https://www.mfeprimer.com/> and uses it under the developers' terms.
+- **chichipes** is this project's own search engine (GPL-3.0-or-later, released separately under the tags `chichipes-v*`; MFEprimer is not used or included). It was written from published thermodynamics and black-box comparison with MFEprimer 4.2.4, without using or decompiling MFEprimer code.
 - **Genome data** are downloaded at run time and are not stored in this repository. The MARV genomes come from Pathoplexus (organism marburg, open data).
 
 **Limitations — in silico only.** The results are computational predictions from known genome sequences and the stated rules (each primer ≤ 1 mismatch with an intact 3′ end, probe an exact match inside the amplicon). They **cannot show whether a set really binds, amplifies or detects in a reaction**: that also depends on reaction conditions, polymerase and chemistry, secondary structure, template quality and amount, and on genomes that are missing from the database or contain sequencing errors. Coverage is relative to the genomes that happen to be available (biased towards what has been sequenced, and where), and is not an estimate of clinical sensitivity or specificity. Confirm every set experimentally before any diagnostic use. For research use only.
@@ -250,6 +248,6 @@ There is no publication for this tool yet. Please cite the software as below, **
 }
 ```
 
-**Tools it builds on:** **MFEprimer-3.0** (Wang K, et al. *Nucleic Acids Res.* 2019, doi:10.1093/nar/gkz351), MAFFT (Katoh & Standley 2013), pixy (Korunes & Samuk 2021), Snakemake (Mölder et al. 2021), Nextstrain (Hadfield et al. 2018).
+**Tools it builds on:** **chichipes** (MFEprimer-4.2.4 compatible engine, this project) and its reference **MFEprimer-3.0** (Wang K, et al. *Nucleic Acids Res.* 2019, doi:10.1093/nar/gkz351), MAFFT (Katoh & Standley 2013), pixy (Korunes & Samuk 2021), Snakemake (Mölder et al. 2021), Nextstrain (Hadfield et al. 2018).
 
 Third-party licences: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) · [CHANGELOG.md](CHANGELOG.md) · [GPL-3.0-or-later](LICENSE)
