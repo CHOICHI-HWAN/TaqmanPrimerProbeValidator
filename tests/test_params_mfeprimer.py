@@ -56,7 +56,7 @@ def test_save_params_validates_the_mfeprimer_path_and_keeps_the_rest(tmp_path, m
     import server
     root = project(tmp_path)
     monkeypatch.setattr(server, "ROOT", root)
-    with pytest.raises(ValueError, match="mfeprimer 경로"):
+    with pytest.raises(ValueError, match="chichipes 경로"):
         server.save_params({"mfeprimer_bin": str(tmp_path / "missing")})
     assert (root / "config" / "config.yaml").read_text() == CONFIG                 # a rejected value writes nothing
     good = fake_mfeprimer(tmp_path)
