@@ -1,4 +1,4 @@
-"""Shared helpers for invoking the mfeprimer static binary from Snakemake script: blocks."""
+"""Shared helpers for invoking the chichipes static binary from Snakemake script: blocks."""
 import csv
 import os
 import re
@@ -55,7 +55,7 @@ def _configured_mfeprimer(pipeline_root: Path) -> str:
 
 
 def check_mfeprimer(path: str, timeout: float = 8.0) -> dict:
-    """Does `path` point at a runnable mfeprimer? -> {ok, path, version, error}. Never raises."""
+    """Does `path` point at a runnable chichipes? -> {ok, path, version, error}. Never raises."""
     out = {"ok": False, "path": path, "version": "", "error": ""}
     p = Path(path).expanduser() if path else None
     if not p or not p.is_file():
@@ -71,7 +71,7 @@ def check_mfeprimer(path: str, timeout: float = 8.0) -> dict:
         return out
     text = (r.stdout + r.stderr).strip()
     if r.returncode != 0 or "mfeprimer" not in text.lower():
-        out["error"] = "mfeprimer 실행 파일이 아닌 것 같습니다 (`version` 출력이 이상함)"
+        out["error"] = "chichipes(또는 MFEprimer 4.2.4 호환 엔진) 실행 파일이 아닌 것 같습니다 (`version` 출력이 이상함)"
         return out
     out.update(ok=True, version=text.splitlines()[0].strip())
     return out
@@ -86,14 +86,17 @@ def find_mfeprimer(configured: str, pipeline_root: Path) -> str:
     env = os.environ.get("MFEPRIMER_BIN")
     if env and Path(env).exists():
         return env
+    for c in (pipeline_root / "tools" / "chichipes" / "chichipes", pipeline_root.parent / "chichipes" / "chichipes"):   # where ./setup.sh puts it
+        if c.is_file():
+            return str(c)
     candidates = sorted([c for pat in ("linux", "darwin") for c in pipeline_root.parent.glob(f"*/mfeprimer/mfeprimer-*/mfeprimer-*-{pat}-*")])
-    if candidates:
+    if candidates:                                       # an MFEprimer 4.2.4 binary also works (same commands), only slower
         return str(candidates[0])
     import shutil
-    found = shutil.which("mfeprimer")
+    found = shutil.which("chichipes") or shutil.which("mfeprimer")
     if found:
         return found
-    sys.exit("[error] mfeprimer binary not found. Run ./setup.sh, or set mfeprimer_bin on the web app's parameter page / $MFEPRIMER_BIN.")
+    sys.exit("[error] chichipes binary not found. Run ./setup.sh (it downloads it), or set mfeprimer_bin (the chichipes path) on the web app's parameter page / $MFEPRIMER_BIN.")
 
 
 def ensure_index(mfeprimer_bin: str, db_fasta: Path, cpu: int = None):
@@ -105,7 +108,7 @@ def ensure_index(mfeprimer_bin: str, db_fasta: Path, cpu: int = None):
         cmd += ["--cpu", str(cpu)]
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
-        sys.exit(f"[error] mfeprimer index failed for {db_fasta}:\n{result.stderr}")
+        sys.exit(f"[error] chichipes index failed for {db_fasta}:\n{result.stderr}")
 
 
 def write_oligo_fasta(path: Path, records):
@@ -118,7 +121,7 @@ def write_oligo_fasta(path: Path, records):
 def run_primer_search(mfeprimer_bin: str, db_fasta: Path, primer_fa: Path, out_txt: Path, mismatch: int,
                        cpu: int = None):
     out_txt.parent.mkdir(parents=True, exist_ok=True)
-    # mfeprimer refuses to overwrite an existing output file -- clean up any sibling
+    # chichipes refuses to overwrite an existing output file -- clean up any sibling
     # files from a previous run (.spec.tsv, .virus.Failed.txt, etc.) even if the main
     # report itself is absent, since a prior run can leave siblings without the report.
     for p in out_txt.parent.glob(out_txt.name + "*"):
@@ -127,7 +130,7 @@ def run_primer_search(mfeprimer_bin: str, db_fasta: Path, primer_fa: Path, out_t
         mfeprimer_bin, "-d", str(db_fasta), "-i", str(primer_fa), "-o", str(out_txt),
         "--fasta", "--virus", "--misMatch", str(mismatch),
     ]
-    # mfeprimer's own --virus/spec search defaults to just 4 CPUs regardless of what the
+    # chichipes's own --virus/spec search defaults to just 4 CPUs regardless of what the
     # machine has -- this is the single most expensive step in the whole pipeline (a
     # degenerate F/R pair search can otherwise take many minutes even on a large machine),
     # so an explicit --cpu is worth passing whenever the caller has one configured.
@@ -135,7 +138,7 @@ def run_primer_search(mfeprimer_bin: str, db_fasta: Path, primer_fa: Path, out_t
         cmd += ["--cpu", str(cpu)]
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
-        sys.exit(f"[error] mfeprimer primer search failed ({primer_fa}, mm={mismatch}):\n{result.stderr}")
+        sys.exit(f"[error] chichipes primer search failed ({primer_fa}, mm={mismatch}):\n{result.stderr}")
     return out_txt
 
 
@@ -162,7 +165,7 @@ def run_probe_search(mfeprimer_bin: str, db_fasta: Path, probe_fa: Path, out_txt
     cmd = [mfeprimer_bin, "search", str(db_fasta), str(probe_fa), str(out_txt), "-m", str(mismatch)]
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
-        sys.exit(f"[error] mfeprimer probe search failed ({probe_fa}):\n{result.stderr}")
+        sys.exit(f"[error] chichipes probe search failed ({probe_fa}):\n{result.stderr}")
     matched_ids = set()
     with open(out_txt, encoding="utf-8") as fh:
         for line in fh:
@@ -183,7 +186,7 @@ def read_fasta_ids(path: Path):
 
 def read_fasta_seqs(path: Path) -> dict:
     """id -> full sequence. Used to slice amplicon sequences directly from the genome by
-    coordinate (spec.tsv's ampStart/ampEnd are always complete, unlike mfeprimer's own
+    coordinate (spec.tsv's ampStart/ampEnd are always complete, unlike chichipes's own
     --fasta amplicon output, which silently truncates after --max-amp-count candidates --
     see build_alignment_table.py)."""
     seqs = {}
@@ -487,17 +490,17 @@ def iupac_mismatch_count(query: str, target: str) -> int:
 
 def direct_best_match(query: str, target_seq: str, both_strands: bool = True):
     """Best-matching window for `query` (an IUPAC oligo) directly within `target_seq` (plain
-    ACGT), by brute-force scan rather than mfeprimer -- used as a fallback for genomes where
-    mfeprimer's own search reports no hit at all despite a real, low-mismatch site existing.
-    mfeprimer first finds candidates via a short seed (k-mer) match and only THEN applies its
+    ACGT), by brute-force scan rather than chichipes -- used as a fallback for genomes where
+    chichipes's own search reports no hit at all despite a real, low-mismatch site existing.
+    chichipes first finds candidates via a short seed (k-mer) match and only THEN applies its
     mismatch filter, so a genuinely low-mismatch site can be missed entirely if the true
     mismatch happens to fall inside whatever region it seeds on -- confirmed concretely (see
-    CHANGELOG) for both a probe (mfeprimer `search -m 8` finding nothing for a genome with an
+    CHANGELOG) for both a probe (chichipes `search -m 8` finding nothing for a genome with an
     actual 1-mismatch site) and, more rarely, a primer (`--virus --misMatch 2` finding no
     amplicon at all for a genome with an actual 0-mismatch site). Returns
     (mismatch, start_0based, strand) with strand "+" if `query` matched directly or "-" if
     its reverse complement matched (only tried when both_strands=True), or None if
-    `target_seq` is shorter than `query`. No Tm/deltaG here -- those need mfeprimer's own
+    `target_seq` is shorter than `query`. No Tm/deltaG here -- those need chichipes's own
     thermodynamic calculation, which this intentionally doesn't try to replicate."""
     target_seq = target_seq.upper()
     candidates = [("+", query)]
@@ -524,22 +527,22 @@ def direct_best_match(query: str, target_seq: str, both_strands: bool = True):
 # well-matching but unrelated F/R hits landing far apart by chance.
 FR_FALLBACK_MAX_MISMATCH = 2
 FR_FALLBACK_MIN_AMP_SIZE = 15
-FR_FALLBACK_MAX_AMP_SIZE = 2000    # same ceiling as mfeprimer's own --maxSize default
+FR_FALLBACK_MAX_AMP_SIZE = 2000    # same ceiling as chichipes's own --maxSize default
 
 
 def direct_best_fr_match(f_seq: str, r_seq: str, genome_seq: str, three_prime_n: int = 0):
-    """Fallback for a genome where mfeprimer's --virus geometric search found no amplicon at
+    """Fallback for a genome where chichipes's --virus geometric search found no amplicon at
     all, despite a real, low-mismatch F+R pair existing on that genome -- the same
     seed-finding-miss class direct_best_match() handles for a single oligo (see its
     docstring), but for the primer PAIR. --virus mode requires both F and R to independently
     seed before it will even attempt pairing them, so if either one's true mismatch happens
-    to fall inside mfeprimer's own seed region, --virus reports no amplicon at all for that
+    to fall inside chichipes's own seed region, --virus reports no amplicon at all for that
     genome -- confirmed concretely for one genome, MH215287, in set
     VendorD_GPC_PREVIOUS1_LASV1_P2 (1/659 population genomes for that set).
 
     Independently brute-force-scans the WHOLE genome for each of F and R (both strands --
     cheap here since these genomes are only a few kb, unlike the population-wide search
-    mfeprimer's seed index exists to keep tractable), then accepts the result only if the two
+    chichipes's seed index exists to keep tractable), then accepts the result only if the two
     hits form a geometrically valid amplicon: one on the top strand, the other on the bottom,
     correctly ordered (F upstream of R in top-strand coordinates), within a sane amplicon size
     range, and each within FR_FALLBACK_MAX_MISMATCH. Returns a dict shaped like
@@ -576,7 +579,7 @@ def direct_best_fr_match(f_seq: str, r_seq: str, genome_seq: str, three_prime_n:
         "f_3p_ok": terminal_match_ok(f_query, f_target, f_strand == "+", three_prime_n),
         "r_3p_ok": terminal_match_ok(r_query, r_target, r_strand == "+", three_prime_n),
         "amp_start": str(amp_start_0 + 1), "amp_end": str(amp_end_0),
-        # No Tm/deltaG here -- direct_best_match() doesn't run mfeprimer's own thermodynamic
+        # No Tm/deltaG here -- direct_best_match() doesn't run chichipes's own thermodynamic
         # calculation, same limitation noted on the probe fallback that already ships.
         "f_tm": "", "f_dg": "", "r_tm": "", "r_dg": "",
     }
@@ -601,45 +604,43 @@ def terminal_match_ok(query: str, target: str, is_fp: bool, n: int) -> bool:
     return iupac_mismatch_count(q, t) == 0
 
 
-# ---- optional Go engine for the whole-genome scan (config `scan_engine: python|go`, env SCAN_ENGINE overrides) ------------------
-# The scans are results-identical in both engines (go/scan is compared with the Python code on every set, see scripts/engine_check.py).
-# "go" works through a cache: prefetch_sites() runs go/scan once for all oligos x genomes of a step, and _oligo_sites() then answers from
-# it. Anything not prefetched -- or any failure of the Go binary -- simply runs the Python code, so "go" can never change a result.
+# ---- optional chichipes scan for the whole-genome scan (config `scan_engine: python|chichipes`, env SCAN_ENGINE overrides) ------
+# The scans give identical results in both engines (`chichipes scan` is compared with the Python code on every set, see scripts/engine_check.py).
+# "chichipes" works through a cache: prefetch_sites() runs `chichipes scan` once for all oligos x genomes of a step, and _oligo_sites() then
+# answers from it. Anything not prefetched -- or any failure of the binary -- simply runs the Python code, so "chichipes" can never change a result.
+# (The value "go" of older configs, from the time of the previous Go engine, is read as "chichipes".)
 _ROOT = Path(__file__).resolve().parent.parent
 _SITE_CACHE = {}
-SCAN_ENGINES = ("python", "go")
+SCAN_ENGINES = ("python", "chichipes")
 
 
 def scan_engine(pipeline_root=None) -> str:
     name = (os.environ.get("SCAN_ENGINE") or read_config_str(pipeline_root or _ROOT, "scan_engine") or "python").strip().lower()
+    name = "chichipes" if name == "go" else name
     return name if name in SCAN_ENGINES else "python"
 
-
-def _go_scan_bin(pipeline_root=None):
-    root = Path(pipeline_root or _ROOT)
-    gdir = root / "go" / "scan"
-    exe = gdir / "scan"
-    src = max((p.stat().st_mtime for p in gdir.glob("*.go")), default=0)
-    if exe.exists() and exe.stat().st_mtime >= src:
-        return str(exe)
-    go = shutil.which("go") or next((str(p) for p in (Path.home() / ".local/go/bin/go", Path("/usr/local/go/bin/go")) if p.exists()), None)
-    if go and gdir.exists():
-        r = subprocess.run([go, "build", "-o", str(exe), "."], cwd=gdir, capture_output=True, text=True, timeout=300)
-        if r.returncode == 0:
-            return str(exe)
-    return str(exe) if exe.exists() else None
 
 _CHICHIPES_SCAN = {}
 
 
+def resolve_engine(pipeline_root=None) -> str:
+    """The engine binary without exiting when there is none: config `mfeprimer_bin`, else $MFEPRIMER_BIN, else tools/chichipes/chichipes
+    next to the project (where ./setup.sh downloads it), else "". find_mfeprimer() is the strict variant that stops with a message."""
+    root = Path(pipeline_root or _ROOT)
+    for c in (_configured_mfeprimer(root), os.environ.get("MFEPRIMER_BIN", ""), str(root / "tools" / "chichipes" / "chichipes")):
+        if c and Path(c).is_file():
+            return c
+    return ""
+
+
 def _chichipes_scan_cmd(pipeline_root=None):
-    """[chichipes, "scan"] when the configured engine (config mfeprimer_bin, else $MFEPRIMER_BIN) is a chichipes with the
-    scan command (v0.7.0+, the Rust port of go/scan: same request, same answer); else None. Checked once per process."""
+    """[chichipes, "scan"] when the configured binary (config mfeprimer_bin, else $MFEPRIMER_BIN) is a chichipes with the scan
+    command (v0.7.0+); else None. Checked once per process."""
     root = str(Path(pipeline_root or _ROOT))
     if root not in _CHICHIPES_SCAN:
         cmd = None
-        exe = _configured_mfeprimer(Path(root)) or os.environ.get("MFEPRIMER_BIN", "")
-        if exe and Path(exe).is_file():
+        exe = resolve_engine(root)
+        if exe:
             try:
                 r = subprocess.run([exe, "scan"], input='{"mode":"sites","oligo":"A","max_mm":0,"genomes":[]}',
                                    capture_output=True, text=True, timeout=15)
@@ -656,38 +657,28 @@ def clear_site_cache():
 
 
 def prefetch_sites(oligos, genome_seqs, pipeline_root=None) -> bool:
-    """With the Go engine selected: find the sites of every (oligo, max_mm) in every genome in one parallel pass and keep them for
+    """With the chichipes engine selected: find the sites of every (oligo, max_mm) in every genome in one parallel pass and keep them for
     _oligo_sites(). `oligos` = [(oligo_seq, max_mm)], `genome_seqs` = sequences. Returns True when the cache was filled."""
     import json as _json
-    if scan_engine(pipeline_root) != "go":
+    if scan_engine(pipeline_root) != "chichipes":
         return False
     uniq_oligos = list(dict.fromkeys((o.upper(), int(mm)) for o, mm in oligos if o))
     genomes = list(dict.fromkeys(g.upper() for g in genome_seqs if g))
     if not uniq_oligos or not genomes:
         return False
-    engines = []
-    cc = _chichipes_scan_cmd(pipeline_root)
-    if cc:
-        engines.append(("chichipes scan", cc))
-    exe = _go_scan_bin(pipeline_root)
-    if exe:
-        engines.append(("go/scan", [exe]))
-    if not engines:
-        print("[warn] scan_engine=go but neither chichipes scan nor go/scan is available -- using the Python scan", file=sys.stderr)
+    cmd = _chichipes_scan_cmd(pipeline_root)
+    if not cmd:
+        print("[warn] scan_engine=chichipes but the configured binary has no `scan` command -- using the Python scan", file=sys.stderr)
         return False
     req = _json.dumps({"mode": "multi", "oligos": [{"seq": o, "max_mm": mm} for o, mm in uniq_oligos],
                        "genomes": [{"id": str(i), "seq": g} for i, g in enumerate(genomes)]})
-    results = None
-    for name, cmd in engines:
-        try:
-            r = subprocess.run(cmd, input=req, capture_output=True, text=True, timeout=3600)
-            if r.returncode:
-                raise RuntimeError(r.stderr.strip() or f"rc={r.returncode}")
-            results = _json.loads(r.stdout)["results"]
-            break
-        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError) as exc:
-            print(f"[warn] {name} failed ({exc}) -- trying the next scan engine", file=sys.stderr)
-    if results is None:
+    try:
+        r = subprocess.run(cmd, input=req, capture_output=True, text=True, timeout=3600)
+        if r.returncode:
+            raise RuntimeError(r.stderr.strip() or f"rc={r.returncode}")
+        results = _json.loads(r.stdout)["results"]
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError) as exc:
+        print(f"[warn] chichipes scan failed ({exc}) -- using the Python scan", file=sys.stderr)
         return False
     for gi, res in enumerate(results):
         for k, (o, mm) in enumerate(uniq_oligos):
@@ -721,7 +712,7 @@ def _oligo_sites(oligo: str, genome: str, max_mm: int):
 
 def scan_fr(f_seq: str, r_seq: str, genome_seq: str, three_prime_n: int = 0, max_mm: int = 2,
             max_size: int = 2000):
-    """Independent whole-genome F/R pair search (no mfeprimer): every site of each primer with <= max_mm
+    """Independent whole-genome F/R pair search (no chichipes): every site of each primer with <= max_mm
     mismatches on either strand, every pairing that forms a valid amplicon (opposite strands facing each other,
     <= max_size bp), best pair by (3' ends intact, total mismatches, shorter amplicon). Same dict shape as
     parse_spec_best() entries (without Tm/dG), or None."""
@@ -752,7 +743,7 @@ def scan_fr(f_seq: str, r_seq: str, genome_seq: str, three_prime_n: int = 0, max
 
 
 def scan_probe(probe_seq: str, genome_seq: str, amp_start: int = None, amp_end: int = None, max_mm: int = 8):
-    """Independent whole-genome probe search (no mfeprimer): the best window of the genome (both strands, IUPAC-aware)
+    """Independent whole-genome probe search (no chichipes): the best window of the genome (both strands, IUPAC-aware)
     that lies inside the amplicon [amp_start, amp_end] (1-based, inclusive) when one is given, else anywhere.
     -> {"mismatch", "start", "end" (1-based inclusive), "tm", "dg"} or None."""
     best = None
@@ -765,8 +756,8 @@ def scan_probe(probe_seq: str, genome_seq: str, amp_start: int = None, amp_end: 
 
 
 def choose_probe(mfe_hit, own_hit):
-    """Better (fewer mismatches) of mfeprimer's best probe hit and the genome scan -> (hit, source); a tie keeps
-    mfeprimer's (it carries Tm/dG)."""
+    """Better (fewer mismatches) of chichipes's best probe hit and the genome scan -> (hit, source); a tie keeps
+    chichipes's (it carries Tm/dG)."""
     if mfe_hit is None and own_hit is None:
         return None, ""
     if mfe_hit is None:
@@ -782,7 +773,7 @@ def _fr_key(x):
 
 def choose_fr(mfe_fr, own_fr):
     """Combine the two engines' best pair for one genome -> (pair, source). The genome scan wins only when it is
-    strictly better (mfeprimer's seed missed a site); on a tie mfeprimer's entry is kept because it carries Tm/dG."""
+    strictly better (chichipes's seed missed a site); on a tie chichipes's entry is kept because it carries Tm/dG."""
     if mfe_fr is None and own_fr is None:
         return None, ""
     if mfe_fr is None:
@@ -815,7 +806,7 @@ def parse_spec_best(spec_path: Path, f_id: str, f_seq: str, r_id: str, r_seq: st
     """chrom -> {f_mismatch, r_mismatch, f_3p_ok, r_3p_ok, amp_start, amp_end, f_tm, f_dg,
     r_tm, r_dg}, keeping the best (lowest total mismatch) row per chrom.
 
-    mfeprimer always reports "fp" as whichever of the pair sits left (lower coordinate,
+    chichipes always reports "fp" as whichever of the pair sits left (lower coordinate,
     matches the top strand directly) and "rp" as whichever sits right (matches the top
     strand only after reverse-complementing) -- this is a geometric amplicon convention,
     not necessarily the same as which oligo we called F vs R, so match by name rather
@@ -825,14 +816,14 @@ def parse_spec_best(spec_path: Path, f_id: str, f_seq: str, r_id: str, r_seq: st
     copies of this same function, which is exactly how they drifted apart before.
 
     genome_seqs (chrom -> full sequence): when given, every mismatch count and 3'-end check is made against the
-    GENOME bases at the reported coordinates. mfeprimer's own fpSeq/rpSeq column is the primer (a degenerate
+    GENOME bases at the reported coordinates. chichipes's own fpSeq/rpSeq column is the primer (a degenerate
     primer expanded into plain-ACGT variants) and only reflects mismatches inside the 3' k-mer it seeds on
     (--misStart/--misEnd, 9 bases by default): a mismatch further toward the 5' end is not in that text, so
     counting against it reports 0 where the genome really differs. Always pass genome_seqs when the sequences
     are at hand; without it the (under-counting) reported text is used, as before."""
     best = {}
     if not spec_path.exists():
-        # mfeprimer only writes this sibling file when it finds >=1 amplicon -- against a
+        # chichipes only writes this sibling file when it finds >=1 amplicon -- against a
         # tiny db (e.g. the 2-4 record KDCA standard-material set) a primer pair can
         # legitimately find none at all, which is itself a valid "no match" result.
         return best
@@ -849,7 +840,7 @@ def parse_spec_best(spec_path: Path, f_id: str, f_seq: str, r_id: str, r_seq: st
 
             # fp = whichever oligo sits left (matches top strand directly, strand "+");
             # rp = whichever sits right (matches only after reverse-complementing, strand
-            # "-") -- rp's own coordinate pair comes out of mfeprimer reversed (rpEnd before
+            # "-") -- rp's own coordinate pair comes out of chichipes reversed (rpEnd before
             # rpStart, with rpStart > rpEnd) since it's numbered along the oligo's own 5'->3'
             # direction rather than top-strand order; min/max below undoes that for a plain
             # ascending (start, end) range matching fp's own convention.

@@ -1,20 +1,20 @@
 #!/bin/bash
-# First-time setup: builds the conda/mamba environment (snakemake, mafft, pixy, htslib, ...), asks for the
-# mfeprimer executable path, and records both in config/config.yaml so the pipeline and the web app use them.
+# First-time setup: builds the conda/mamba environment (snakemake, mafft, pixy, htslib, ...), downloads the chichipes
+# search engine (a single binary) and records both in config/config.yaml so the pipeline and the web app use them.
 #
 #   ./setup.sh                          # interactive
-#   ./setup.sh --mfeprimer /path/to/mfeprimer-4.2.4-linux-amd64 --yes
+#   ./setup.sh --chichipes /path/to/chichipes --yes     # use a binary you already have
 #
 # options:
 #   --env NAME           conda env name (default: primer_validation)
-#   --mfeprimer PATH     mfeprimer executable (otherwise $MFEPRIMER_BIN, the current config value, an
-#                        auto-discovered ../*/mfeprimer/ binary, or you are asked)
+#   --chichipes PATH     chichipes executable (otherwise $MFEPRIMER_BIN, the current config value, tools/chichipes/chichipes,
+#                        or the release for this computer is downloaded from GitHub; --mfeprimer is the old name of this option)
 #   --update             update the env if it already exists (default: leave it alone)
 #   --nextstrain         also build the Nextstrain env used by scripts/run_nextstrain_nipah.sh (Nipah clades)
 #   --no-nextstrain      skip that question
 #   -y, --yes            never ask; take the defaults
 #
-# Safe to re-run: an existing env is kept, the config lines are simply rewritten. The mfeprimer path can also
+# Safe to re-run: an existing env is kept, the config lines are simply rewritten. The chichipes path can also
 # be changed later on the web app's "Analysis Parameters" page.
 set -euo pipefail
 cd "$(cd "$(dirname "$0")" && pwd -P)"   # portable (macOS has no readlink -f before 12.3)
@@ -24,7 +24,7 @@ MFE_ARG=""; UPDATE=0; NS_MODE="ask"; YES=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --env) ENV_NAME="$2"; NS_ENV_NAME="${2}_nextstrain"; shift 2 ;;
-        --mfeprimer) MFE_ARG="$2"; shift 2 ;;
+        --chichipes|--mfeprimer) MFE_ARG="$2"; shift 2 ;;
         --update) UPDATE=1; shift ;;
         --nextstrain) NS_MODE="yes"; shift ;;
         --no-nextstrain) NS_MODE="no"; shift ;;
@@ -118,40 +118,63 @@ check_tool bgzip bgzip --version
 check_tool tabix tabix --version
 check_tool zstd zstd --version
 
-# ---- 4. mfeprimer -------------------------------------------------------------------------------
-say "4. mfeprimer 실행 파일"
-# mfeprimer is a standalone binary (not on conda): download it yourself (https://www.mfeprimer.com/ or its
-# GitHub releases) and point to it here.
-mfe_ok() {   # path -> 0 if it runs as mfeprimer
+# ---- 4. chichipes (search engine) ---------------------------------------------------------------
+say "4. chichipes 실행 파일 (검색 엔진)"
+# chichipes is a single binary (Rust, MFEprimer 4.2.4 compatible; releases at github.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator, tags chichipes-v*).
+CHICHIPES_VERSION="${CHICHIPES_VERSION:-0.8.2}"
+mfe_ok() {   # path -> 0 if it runs as chichipes / an MFEprimer-compatible engine
     local p="${1/#\~/$HOME}"
     [ -f "$p" ] || { echo "  파일이 없습니다: $p"; return 1; }
     if [ ! -x "$p" ]; then chmod +x "$p" 2>/dev/null && echo "  실행 권한을 추가했습니다." || { echo "  실행 권한이 없습니다: $p"; return 1; }; fi
     local v; v="$("$p" version 2>&1 | head -n 1)" || true
-    case "$v" in *mfeprimer*) echo "  ✔ $v"; return 0 ;; *) echo "  mfeprimer가 아닌 것 같습니다 (version 출력: ${v:-없음})"; return 1 ;; esac
+    case "$v" in *chichipes*|*mfeprimer*) echo "  ✔ $v"; return 0 ;; *) echo "  chichipes가 아닌 것 같습니다 (version 출력: ${v:-없음})"; return 1 ;; esac
+}
+download_chichipes() {   # -> prints the path of the downloaded binary on success
+    local os arch asset url dir tmp want got
+    case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; MINGW*|MSYS*|CYGWIN*) os=windows ;; *) return 1 ;; esac
+    case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) return 1 ;; esac
+    asset="chichipes-v${CHICHIPES_VERSION}-${os}-${arch}.tar.gz"
+    url="https://github.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator/releases/download/chichipes-v${CHICHIPES_VERSION}"
+    dir="tools/chichipes"; tmp="$(mktemp -d)"
+    mkdir -p "$dir"
+    echo "  내려받는 중: $asset" >&2
+    if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$tmp/$asset" "$url/$asset" && curl -fsSL -o "$tmp/SHA256SUMS.txt" "$url/SHA256SUMS.txt" || return 1
+    elif command -v wget >/dev/null 2>&1; then wget -q -O "$tmp/$asset" "$url/$asset" && wget -q -O "$tmp/SHA256SUMS.txt" "$url/SHA256SUMS.txt" || return 1
+    else echo "  curl 또는 wget이 필요합니다." >&2; return 1; fi
+    want="$(awk -v a="$asset" '$2==a || $2=="*"a {print $1}' "$tmp/SHA256SUMS.txt" | head -n 1)"
+    got="$( (sha256sum "$tmp/$asset" 2>/dev/null || shasum -a 256 "$tmp/$asset") | awk '{print $1}')"
+    [ -n "$want" ] && [ "$want" = "$got" ] || { echo "  체크섬이 맞지 않아 중단합니다." >&2; return 1; }
+    tar xzf "$tmp/$asset" -C "$tmp" && install -m 0755 "$(find "$tmp" -type f -name chichipes | head -n 1)" "$dir/chichipes" || return 1
+    rm -rf "$tmp"
+    printf '%s' "$(abspath "$dir/chichipes")"
 }
 MFE_DEFAULT="${MFE_ARG:-${MFEPRIMER_BIN:-$(get_cfg mfeprimer_bin)}}"
 if [ -z "$MFE_DEFAULT" ] || [ ! -f "${MFE_DEFAULT/#\~/$HOME}" ]; then
-    for cand in ../*/mfeprimer/mfeprimer-*/mfeprimer-*-{linux,darwin}-* ../../*/mfeprimer/mfeprimer-*/mfeprimer-*-{linux,darwin}-* "$(command -v mfeprimer 2>/dev/null || true)"; do
+    for cand in tools/chichipes/chichipes "$(command -v chichipes 2>/dev/null || true)" ../*/mfeprimer/mfeprimer-*/mfeprimer-*-{linux,darwin}-* "$(command -v mfeprimer 2>/dev/null || true)"; do
         [ -n "$cand" ] && [ -f "$cand" ] && { MFE_DEFAULT="$(abspath "$cand")"; break; }
     done
 fi
 MFE_FINAL=""
-if [ "$YES" = 1 ]; then
-    if [ -n "$MFE_DEFAULT" ] && mfe_ok "$MFE_DEFAULT"; then MFE_FINAL="${MFE_DEFAULT/#\~/$HOME}"; fi
+if [ -n "$MFE_DEFAULT" ] && mfe_ok "$MFE_DEFAULT" >/dev/null 2>&1; then
+    MFE_FINAL="$(abspath "${MFE_DEFAULT/#\~/$HOME}")"; mfe_ok "$MFE_FINAL"
 else
-    for _try in 1 2 3; do
-        reply="$(ask "mfeprimer 실행 파일 경로${MFE_DEFAULT:+ [$MFE_DEFAULT]} (건너뛰려면 'skip'): ")"
-        reply="${reply:-$MFE_DEFAULT}"
-        [ "$reply" = "skip" ] && break
-        [ -n "$reply" ] || { echo "  경로를 입력하세요."; continue; }
-        if mfe_ok "$reply"; then MFE_FINAL="$(abspath "${reply/#\~/$HOME}")"; break; fi
-    done
+    if [ "$YES" = 1 ] || [ "$(ask "chichipes ${CHICHIPES_VERSION}을(를) GitHub 릴리스에서 내려받을까요? [Y/n] ")" != "n" ]; then
+        if dl="$(download_chichipes)" && mfe_ok "$dl"; then MFE_FINAL="$dl"; fi
+    fi
+    if [ -z "$MFE_FINAL" ] && [ "$YES" != 1 ]; then
+        for _try in 1 2 3; do
+            reply="$(ask "chichipes 실행 파일 경로를 직접 입력하세요 (건너뛰려면 'skip'): ")"
+            [ "$reply" = "skip" ] && break
+            [ -n "$reply" ] || { echo "  경로를 입력하세요."; continue; }
+            if mfe_ok "$reply"; then MFE_FINAL="$(abspath "${reply/#\~/$HOME}")"; break; fi
+        done
+    fi
 fi
 if [ -n "$MFE_FINAL" ]; then
-    set_cfg mfeprimer_bin "$MFE_FINAL"; echo "config/config.yaml: mfeprimer_bin = $MFE_FINAL"
+    set_cfg mfeprimer_bin "$MFE_FINAL"; echo "config/config.yaml: mfeprimer_bin = $MFE_FINAL  (chichipes 경로; 키 이름은 예전 그대로)"
 else
     STATUS_OK=0
-    warn "mfeprimer 경로를 설정하지 못했습니다. 웹앱의 'Analysis Parameters' 페이지에서 입력하거나, 'MFEPRIMER_BIN=<경로> ./setup.sh'로 다시 실행하세요."
+    warn "chichipes 경로를 설정하지 못했습니다. 웹앱의 'Analysis Parameters' 페이지에서 입력하거나, 'MFEPRIMER_BIN=<경로> ./setup.sh'로 다시 실행하세요."
 fi
 
 # ---- 5. Nextstrain environment (only for profiles whose clades come from a local Nextstrain build) ----
