@@ -108,7 +108,7 @@ rule standard_alignment_table:
     input:
         db=lambda wc: STANDARD_FASTA[SET_SEG[wc.set_id]],
         db_fai=lambda wc: STANDARD_FASTA[SET_SEG[wc.set_id]] + ".fai",
-        # mfeprimer only writes the .spec.tsv/.amp.fasta siblings when it finds at least
+        # chichipes only writes the .spec.tsv/.amp.fasta siblings when it finds at least
         # one amplicon -- against the tiny 2-4 record standard db a primer set can
         # legitimately find NONE, so those siblings can't be a hard Snakemake input (the
         # DAG would refuse to build). The always-present main report is the real

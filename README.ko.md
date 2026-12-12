@@ -13,20 +13,20 @@ TAFV 에디션은 Orthoebolavirus taiense의 비분절 유전체를 다룹니다
 
 ## 특징
 
-1) **정확한 mismatch 계산.** mfeprimer가 보고하는 프라이머 문자열은 5′ 쪽 mismatch를 가리고 시드 단계에서 놓친 위치도 있습니다. 그래서 모든 위치를 **게놈 염기**로 다시 세고,
-   mfeprimer와 독립적인 게놈 스캔을 둘 다 돌려 더 나은 결과를 씁니다. 프로브는 amplicon 안에 있을 때만 인정합니다.
+1) **정확한 mismatch 계산.** chichipes가 보고하는 프라이머 문자열은 5′ 쪽 mismatch를 가리고 시드 단계에서 놓친 위치도 있습니다. 그래서 모든 위치를 **게놈 염기**로 다시 세고,
+   chichipes와 독립적인 게놈 스캔을 둘 다 돌려 더 나은 결과를 씁니다. 프로브는 amplicon 안에 있을 때만 인정합니다.
 
    <details><summary><b>▶ 예시: 이 도구의 실제 결과</b></summary>
 
    네모 하나가 프라이머의 염기 하나입니다(5′ → 3′). **회색** = 게놈과 일치, **빨강** = 불일치. 서열은 그리지 않았습니다([이 저장소에 없는 것](#이-저장소에-없는-것) 참고). 파이프라인 결과에서 [`docs/make_examples.py`](docs/make_examples.py)가 만듭니다.
 
-   **① mfeprimer 보고에 나타나지 않는 mismatch.** mfeprimer 보고 문자열은 프라이머 자신이라 3′ 시드 안의 mismatch만 보입니다. 게놈 염기로 다시 세면 5′ 쪽의 두 번째 mismatch가 드러나고, 이 게놈은 ≤ 1 기준을 통과하지 못합니다. (이 에디션 데이터에서는 이 세트의 게놈 1개가 해당합니다.)
+   **① chichipes 보고에 나타나지 않는 mismatch.** chichipes 보고 문자열은 프라이머 자신이라 3′ 시드 안의 mismatch만 보입니다. 게놈 염기로 다시 세면 5′ 쪽의 두 번째 mismatch가 드러나고, 이 게놈은 ≤ 1 기준을 통과하지 못합니다. (이 에디션 데이터에서는 이 세트의 게놈 1개가 해당합니다.)
 
-   ![mfeprimer 보고에 숨은 mismatch](docs/media/example_hidden_mismatch.svg)
+   ![chichipes 보고에 숨은 mismatch](docs/media/example_hidden_mismatch.svg)
 
-   **② mfeprimer가 놓치는 결합 위치.** mfeprimer는 이 게놈에서 amplicon을 아예 찾지 못해, 단독으로는 *검출 안 됨*으로 셉니다. 독립적인 게놈 전체 스캔은 프라이머 쌍(각 1 mismatch, 3′ 끝 일치)과 amplicon 안의 프로브 완전 일치를 찾습니다. (LASV 에디션의 사례입니다. Nipah 데이터에는 이 경우가 없었습니다.)
+   **② chichipes가 놓치는 결합 위치.** chichipes는 이 게놈에서 amplicon을 아예 찾지 못해, 단독으로는 *검출 안 됨*으로 셉니다. 독립적인 게놈 전체 스캔은 프라이머 쌍(각 1 mismatch, 3′ 끝 일치)과 amplicon 안의 프로브 완전 일치를 찾습니다. (LASV 에디션의 사례입니다. Nipah 데이터에는 이 경우가 없었습니다.)
 
-   ![mfeprimer가 놓치는 위치](https://raw.githubusercontent.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator/main/docs/media/example_missed_site.svg)
+   ![chichipes가 놓치는 위치](https://raw.githubusercontent.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator/main/docs/media/example_missed_site.svg)
 
    </details>
 
@@ -40,7 +40,7 @@ TAFV 에디션은 Orthoebolavirus taiense의 비분절 유전체를 다룹니다
 
 6) **표준물질 확인**(일부만 매치되는 경우 포함; 빨강 = 프로브 또는 프라이머 3′ 끝 mismatch, 노랑 = 감당되는 프라이머 mismatch), dimer·hairpin 점검, 유전자 보존영역, 엑셀 입출력.
 
-7) **자체 점검.** `./test.sh`는 정답을 아는 합성 게놈을 실제 mfeprimer로 돌려 핵심 기능을 확인하고, `./test.sh --full`은 실제 결과까지 감사합니다.
+7) **자체 점검.** `./test.sh`는 정답을 아는 합성 게놈을 실제 chichipes로 돌려 핵심 기능을 확인하고, `./test.sh --full`은 실제 결과까지 감사합니다.
 
 8) **설계와 재설계.** 세트마다 Probe 설계 카드(자체 TaqMan 규칙 + Primer3, IUPAC 허용, 숙주 기준, 후보마다 실제 파이프라인 검증)와, 클레이드별 **재설계** 페이지(varVAMP, PrimerHunter, 그리고 이 파이프라인의 통과 규칙을 통과하는 유전체가 가장 많도록 F / R / Probe를 고르는 *커버리지 우선* 도구; 표준물질: 상관없음 / 가능하면 / 반드시)가 있습니다.
 
@@ -48,7 +48,7 @@ TAFV 에디션은 Orthoebolavirus taiense의 비분절 유전체를 다룹니다
 
 10) **프라이머 매핑지도.** 참조유전체 위에 유전자, **blastn으로 위치를 정한 표준물질**, 고른 세트의 F · Probe · R 결합 위치를 겹쳐 봅니다(세트를 끌어서 순서 변경). 아래에는 허용 mismatch가 늘 때 통과하는 유전체 비율의 **커버리지 곡선**(전체 또는 클레이드별)이 나옵니다. 유전체 창에는 메타데이터 한 줄(언제 · 어디서 · 클레이드 · 호스트)도 나옵니다.
 
-11) **선택형 Go 엔진.** `go/probedesign`, `go/scan`이 파이썬의 Probe 설계와 전체 유전체 스캔을 결과까지 똑같이 재현합니다(모든 세트에서 확인). `scan_engine: python | go`로 전환하고 **엔진 검증** 페이지에서 두 엔진을 비교합니다. Go는 필수가 아닙니다.
+11) **빠른 스캔 엔진.** `chichipes scan`, `chichipes probedesign`이 파이썬의 전체 유전체 스캔과 Probe 설계를 결과까지 똑같이 재현하면서 약 100배 빠릅니다(모든 세트에서 확인). `scan_engine: python | chichipes`로 전환하고 **엔진 검증** 페이지에서 두 엔진을 비교합니다.
 
 ## 개략도
 
@@ -83,11 +83,10 @@ TAFV 에디션은 Orthoebolavirus taiense의 비분절 유전체를 다룹니다
 | | |
 |---|---|
 | conda / mamba / micromamba | 환경(snakemake, mafft, pixy, htslib …)을 만듭니다 |
-| **mfeprimer 4.2.4** | **저장소에 없고 conda로도 설치되지 않습니다. 직접 설치하세요(아래 3–4단계)** |
+| **chichipes** | **검색 엔진(단독 실행 파일, MFEprimer 4.2.4 호환). `./setup.sh`가 내려받습니다(아래 3–4단계)** |
 | 인터넷 | 유전체 내려받기, 선택 항목인 계통수 뷰어 |
 | Chrome (선택) | PDF 보고서 내보내기만 |
 | blastn (선택) | 표준물질의 참조유전체 위치를 정합니다(프라이머 매핑지도, 표준물질 대표성). 없으면 mafft 위치를 씁니다 |
-| Go ≥ 1.21 (선택) | Go 엔진(`go/probedesign`, `go/scan`)을 빌드합니다. 파이프라인 실행에는 필요 없습니다 |
 
 **1)  코드 받기**
 
@@ -97,28 +96,28 @@ cd TaqmanPrimerProbeValidator
 git checkout tafv
 ```
 
-**2)  환경 만들기** (4단계의 mfeprimer 경로를 물어봅니다. 다시 실행해도 안전합니다)
+**2)  환경 만들기** (4단계에서 chichipes를 내려받습니다. 다시 실행해도 안전합니다)
 
 ```bash
 ./setup.sh                       # = mamba env create -f environment.yml 후 경로를 config/config.yaml에 기록
 conda activate primer_validation # snakemake를 직접 돌릴 때만 필요, ./start.sh는 필요 없음
 ```
 
-**3)  mfeprimer 내려받기** — 단독 실행 파일(MFEprimer v4.2.4, linux-amd64). 공식 사이트 <https://www.mfeprimer.com/> 에서 받으세요.
-공식 사이트가 재배포 조건을 밝히지 않아 이 저장소에는 넣지 않았으니 각자 따로 받으세요.
+**3)  chichipes 받기** — 검색 엔진, 단독 실행 파일(Rust. MFEprimer 4.2.4와 같은 명령·같은 출력 파일·같은 수치를 내면서 보통 수십~수백 배 빠릅니다).
+`./setup.sh`가 이 저장소의 [Releases](https://github.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator/releases)(태그 `chichipes-v*`, Linux / macOS / Windows)에서 내 컴퓨터용 파일을 받아 `SHA256SUMS.txt`로 확인한 뒤 `tools/chichipes/`에 둡니다. 직접 받아도 됩니다:
 
 ```bash
-chmod +x /경로/mfeprimer-4.2.4-linux-amd64
-/경로/mfeprimer-4.2.4-linux-amd64 version     # 버전이 나오면 정상
+tar xzf chichipes-v0.8.2-linux-amd64.tar.gz
+chmod +x chichipes && ./chichipes version     # 버전이 나오면 정상
 ```
 
-**4)  mfeprimer 경로 알려주기** (아래 중 하나):
+**4)  chichipes 경로 알려주기** (`./setup.sh`를 썼다면 할 일이 없습니다. 아니면 아래 중 하나):
 
-- `./setup.sh`가 묻는 경로에 입력, 또는 `./setup.sh --mfeprimer /경로/mfeprimer-4.2.4-linux-amd64 --yes`
-- `config/config.yaml`에 `mfeprimer_bin: "/경로/mfeprimer-4.2.4-linux-amd64"`
+- `./setup.sh --chichipes /경로/chichipes --yes`
+- `config/config.yaml`에 `mfeprimer_bin: "/경로/chichipes"` (키 이름은 예전 그대로라 기존 설정이 계속 동작합니다)
 - 대시보드 **"분석 파라미터"** 페이지에서 입력 (저장할 때 한 번 실행해서 확인)
-- 환경변수 `MFEPRIMER_BIN=/경로/mfeprimer-4.2.4-linux-amd64`
-- 비워 두면 `../*/mfeprimer/` 또는 `PATH`에서 찾습니다
+- 환경변수 `MFEPRIMER_BIN=/경로/chichipes`
+- 비워 두면 `tools/chichipes/chichipes` 또는 `PATH`의 `chichipes`를 씁니다
 
 **5)  설치 점검** (약 10초, 모든 줄이 ✔ 이어야 합니다)
 
@@ -140,7 +139,7 @@ curl -L -o webapp/static/vendor/peartree.bundle.min.js \
 | 시스템 | 방법 |
 |---|---|
 | **Windows** (10/11) | **Docker Desktop**(권장, 아래) 또는 **WSL2**(Ubuntu 안에서 위의 Linux 설치 단계를 그대로). 순수 Windows는 지원하지 않습니다: mafft, htslib, pixy의 Windows 빌드가 없습니다. |
-| **macOS** (Intel / Apple silicon) | **Docker Desktop**(아래), 또는 Miniforge로 직접 설치: `./setup.sh` + <https://www.mfeprimer.com/> 의 macOS용 mfeprimer (테스트 못 함, 환경 단계가 실패하면 Docker 사용). |
+| **macOS** (Intel / Apple silicon) | **Docker Desktop**(아래), 또는 Miniforge로 직접 설치: `./setup.sh` + chichipes macOS용 파일(setup.sh가 내려받음) (테스트 못 함, 환경 단계가 실패하면 Docker 사용). |
 | **Linux** | 위의 설치 단계 또는 Docker. |
 
 **Windows 11의 WSL2** (관리자 PowerShell에서 설치한 뒤, Ubuntu 안에서 위의 Linux 설치 단계를 그대로):
@@ -151,11 +150,10 @@ curl -L -o webapp/static/vendor/peartree.bundle.min.js \
 4. 큰 게놈(MPXV, VARV)은 작업 하나가 수 GB를 쓰는데, WSL은 기본으로 PC 메모리의 절반만 씁니다. 메모리 부족으로 작업이 죽으면 동시에 도는 작업을 줄이거나(`snakemake --cores 2`, 안 되면 `--cores 1`), 한도를 올리세요: `%UserProfile%\.wslconfig`에 `[wsl2]`와 `memory=20GB`를 적고 `wsl --shutdown` 후 Ubuntu를 다시 시작합니다.
 5. PDF 리포트 버튼은 Chrome이 필요한데 WSL에는 기본으로 없습니다.
 
-**Docker로 실행**(컨테이너가 Linux이므로 Windows·macOS에서도 mfeprimer는 위 3단계의 **linux-amd64** 파일을 받으세요. Apple silicon Mac은 에뮬레이션으로 돌아가 더 느립니다):
+**Docker로 실행**(컨테이너가 Linux이므로 Windows·macOS에서도 이미지를 만들 때 **linux-amd64** chichipes를 자동으로 받습니다. Apple silicon Mac은 에뮬레이션으로 돌아가 더 느립니다):
 
 ```bash
 git clone https://github.com/CHOICHI-HWAN/TaqmanPrimerProbeValidator.git && cd TaqmanPrimerProbeValidator && git checkout tafv
-export MFEPRIMER_BIN=/전체/경로/mfeprimer-4.2.4-linux-amd64        # PowerShell: $env:MFEPRIMER_BIN="C:\tools\mfeprimer-4.2.4-linux-amd64"
 docker compose run --rm app ./test.sh                              # 설치 점검
 docker compose up --build                                          # 대시보드: http://localhost:8767
 ```
@@ -230,7 +228,7 @@ python3 webapp/server.py --host 0.0.0.0 --port 8767
 
 **라이선스.** 이 프로젝트의 GPL-3.0-or-later 라이선스는 이 프로젝트를 위해 작성한 코드에만 적용되며, 아래 소프트웨어와 데이터에는 적용되지 않습니다. 자세한 내용: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-- **MFEprimer**는 독립적인 서드파티 소프트웨어이며 포함하지 않았습니다. 공식 사이트가 재배포 조건을 밝히지 않으므로 각자 <https://www.mfeprimer.com/> 에서 받아 개발자의 조건에 따라 사용하세요.
+- **chichipes**는 이 프로젝트의 자체 검색 엔진입니다(GPL-3.0-or-later, 태그 `chichipes-v*`로 따로 배포. MFEprimer는 사용하지도 포함하지도 않습니다). 공개된 열역학과 MFEprimer 4.2.4와의 입출력 비교만으로 처음부터 새로 만들었고 MFEprimer 코드를 쓰거나 디컴파일하지 않았습니다.
 - **유전체 데이터**는 실행할 때 내려받으며 이 저장소에 저장하지 않습니다. TAFV 유전체는 NCBI Datasets API(taxon 186541, Pathoplexus에는 없는 종)에서 받습니다.
 
 **한계 — in silico 검증입니다.** 결과는 알려진 유전체 서열과 정해진 규칙(프라이머 각각 mismatch ≤ 1 + 3′ 끝 일치, 프로브는 amplicon 안에서 완전 일치)에 따른 컴퓨터 예측입니다. **실제 반응에서 세트가 결합·증폭·검출되는지는 이 결과만으로 객관적으로 판별할 수 없습니다.** 반응 조건, 중합효소와 시약, 2차 구조, 주형의 품질과 양, 그리고 데이터베이스에 없는 유전체나 서열 오류에도 좌우되기 때문입니다. 커버리지는 우연히 확보된 유전체(서열이 많이 해독된 시료·지역으로 치우침)에 대한 값이며 임상 민감도·특이도의 추정치가 아닙니다. 진단 목적으로 쓰기 전에 모든 세트를 반드시 실험으로 확인하세요. 연구용입니다.
@@ -251,6 +249,6 @@ python3 webapp/server.py --host 0.0.0.0 --port 8767
 }
 ```
 
-**바탕이 된 도구:** **MFEprimer-3.0** (Wang K, et al. *Nucleic Acids Res.* 2019, doi:10.1093/nar/gkz351), MAFFT (Katoh & Standley 2013), pixy (Korunes & Samuk 2021), Snakemake (Mölder et al. 2021), Nextstrain (Hadfield et al. 2018).
+**바탕이 된 도구:** **chichipes**(MFEprimer 4.2.4 호환 엔진, 이 프로젝트)와 그 기준이 된 **MFEprimer-3.0** (Wang K, et al. *Nucleic Acids Res.* 2019, doi:10.1093/nar/gkz351), MAFFT (Katoh & Standley 2013), pixy (Korunes & Samuk 2021), Snakemake (Mölder et al. 2021), Nextstrain (Hadfield et al. 2018).
 
 서드파티 라이선스: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) · [CHANGELOG.md](CHANGELOG.md) · [GPL-3.0-or-later](LICENSE)
