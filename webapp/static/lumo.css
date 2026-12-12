@@ -238,3 +238,210 @@
 :root[data-skin="lumo"] .rq-tile, :root[data-skin="lumo"] .rq-open li { border-color: var(--lumo-c10); border-radius: 8px; }
 :root[data-skin="lumo"] .rq-table th { background: var(--bg); font-weight: 500; }
 :root[data-skin="lumo"] .rq-table tr.rq-phase td { background: var(--lumo-primary-10); color: var(--lumo-primary-text); }
+
+/* Visual polish layer (loaded after lumo.css). Pure CSS: no markup, ids or scripts are touched, so
+ * removing this file (and its <link>) restores the previous look. Scoped to the default skin. */
+
+:root[data-skin="lumo"] {
+  --pl-grad: linear-gradient(135deg, hsl(214,100%,50%) 0%, hsl(238,85%,60%) 55%, hsl(268,75%,62%) 100%);
+  --pl-grad-soft: linear-gradient(135deg, hsla(214,100%,50%,.09), hsla(268,75%,62%,.09));
+  --pl-ring: 0 0 0 4px hsla(214,100%,50%,.14);
+  --pl-card-shadow: 0 1px 2px hsla(214,45%,20%,.06), 0 6px 18px -8px hsla(214,45%,20%,.18);
+  --pl-card-shadow-hover: 0 2px 4px hsla(214,45%,20%,.08), 0 14px 30px -10px hsla(214,60%,30%,.32);
+  --pl-radius: 14px;
+}
+
+/* ---- motion: gentle entrance for every page switch ---- */
+@keyframes pl-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pl-sheen { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+:root[data-skin="lumo"] .main > div:not([hidden]):not(.nav-bar) { animation: pl-rise .38s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="lumo"] *, :root[data-skin="lumo"] *::before { animation: none !important; transition: none !important; }
+}
+
+/* ---- scrollbars ---- */
+:root[data-skin="lumo"] * { scrollbar-width: thin; scrollbar-color: var(--lumo-c20) transparent; }
+:root[data-skin="lumo"] *::-webkit-scrollbar { width: 10px; height: 10px; }
+:root[data-skin="lumo"] *::-webkit-scrollbar-thumb { background: var(--lumo-c20); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+:root[data-skin="lumo"] *::-webkit-scrollbar-thumb:hover { background: var(--lumo-primary); background-clip: content-box; }
+
+/* ---- sidebar: brand block with a soft gradient wash ---- */
+:root[data-skin="lumo"] .sidebar {
+  background: linear-gradient(180deg, hsla(214,100%,50%,.06) 0%, transparent 220px), var(--sidebar-bg);
+}
+:root[data-skin="lumo"] .sidebar-header h1 {
+  font-size: 22px; font-weight: 800; letter-spacing: -.02em;
+  background: var(--pl-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-skin="lumo"] .sidebar-header .subtitle { letter-spacing: .02em; }
+:root[data-skin="lumo"] .pipe-pill { border-radius: 999px; transition: background-color .2s, color .2s, box-shadow .2s, transform .2s; }
+:root[data-skin="lumo"] .pipe-pill:hover { transform: translateY(-1px); }
+:root[data-skin="lumo"] .pipe-pill.current {
+  background: var(--pl-grad); color: #fff; border-color: transparent;
+  box-shadow: 0 4px 12px -3px hsla(238,85%,55%,.55);
+}
+:root[data-skin="lumo"] .insilico-note { border-radius: 10px; }
+
+/* host-scope segmented control */
+:root[data-skin="lumo"] .host-scope-box { border-radius: 12px; box-shadow: var(--pl-card-shadow); }
+:root[data-skin="lumo"] .host-scope-btn { border-radius: 8px; transition: all .18s var(--ease); }
+:root[data-skin="lumo"] .host-scope-btn.on { background: var(--pl-grad); color: #fff; border-color: transparent; box-shadow: 0 3px 10px -3px hsla(238,85%,55%,.6); }
+
+/* menu: rounded, animated, with a leading accent on hover/active */
+:root[data-skin="lumo"] .sidebar-menu .btn-block {
+  border-radius: 10px; transition: background-color .18s, transform .18s var(--ease), box-shadow .18s;
+}
+:root[data-skin="lumo"] .sidebar-menu .btn-block:hover { transform: translateX(3px); box-shadow: inset 3px 0 0 var(--lumo-primary); }
+:root[data-skin="lumo"] .menu-group > :first-child { letter-spacing: .04em; }
+:root[data-skin="lumo"] .set-item { border-radius: 10px; transition: background-color .15s, transform .15s var(--ease), box-shadow .15s; }
+:root[data-skin="lumo"] .set-item:hover { transform: translateX(2px); }
+:root[data-skin="lumo"] .set-item.active { background: var(--pl-grad-soft); box-shadow: inset 3px 0 0 var(--lumo-primary), var(--pl-card-shadow); }
+:root[data-skin="lumo"] .set-item .bar { height: 5px; border-radius: 5px; }
+:root[data-skin="lumo"] .set-item .bar > span { background: var(--pl-grad); border-radius: 5px; }
+
+/* ---- top navigation bar ---- */
+:root[data-skin="lumo"] .nav-bar .btn { border-radius: 999px; }
+
+/* ---- buttons ---- */
+:root[data-skin="lumo"] .btn { border-radius: 10px; }
+:root[data-skin="lumo"] .btn-primary { background: var(--pl-grad); box-shadow: 0 6px 16px -6px hsla(238,85%,55%,.7); }
+:root[data-skin="lumo"] .btn-primary:hover { background: var(--pl-grad); filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 10px 22px -8px hsla(238,85%,55%,.75); }
+:root[data-skin="lumo"] .btn-secondary:hover { transform: translateY(-1px); }
+
+/* focus rings are softer and bigger */
+:root[data-skin="lumo"] .search-box:focus, :root[data-skin="lumo"] .group-bar input:focus,
+:root[data-skin="lumo"] .form-grid input:focus, :root[data-skin="lumo"] .form-grid select:focus,
+:root[data-skin="lumo"] .form-grid textarea:focus { box-shadow: var(--pl-ring), 0 0 0 1px var(--lumo-primary); }
+:root[data-skin="lumo"] .search-box, :root[data-skin="lumo"] .form-grid input[type=text],
+:root[data-skin="lumo"] .form-grid input[type=number], :root[data-skin="lumo"] .form-grid select,
+:root[data-skin="lumo"] .form-grid textarea { border-radius: 10px; }
+
+/* ---- page headings ---- */
+:root[data-skin="lumo"] .detail-header h2, :root[data-skin="lumo"] .main h2 {
+  font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2;
+}
+:root[data-skin="lumo"] .detail-header h2::after, :root[data-skin="lumo"] #overview > h2::after {
+  content: ""; display: block; width: 56px; height: 4px; margin-top: 10px; border-radius: 4px; background: var(--pl-grad);
+}
+:root[data-skin="lumo"] .section-title {
+  font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px;
+}
+:root[data-skin="lumo"] .section-title::before {
+  content: ""; width: 5px; height: 1.1em; border-radius: 4px; background: var(--pl-grad); flex: none;
+}
+
+/* ---- stat tiles: the first thing people see ---- */
+:root[data-skin="lumo"] .stat-tile, :root[data-skin="lumo"] .card {
+  border-radius: var(--pl-radius); box-shadow: var(--pl-card-shadow); border-color: var(--lumo-c10);
+  transition: box-shadow .25s var(--ease), transform .25s var(--ease), border-color .25s;
+}
+:root[data-skin="lumo"] .stat-tile { position: relative; overflow: hidden; padding-top: 18px; }
+:root[data-skin="lumo"] .stat-tile::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--pl-grad);
+}
+:root[data-skin="lumo"] .stat-tile::after {
+  content: ""; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%;
+  background: var(--pl-grad-soft); pointer-events: none;
+}
+:root[data-skin="lumo"] .stat-tile:hover, :root[data-skin="lumo"] .card:hover {
+  transform: translateY(-3px); box-shadow: var(--pl-card-shadow-hover); border-color: hsla(214,100%,50%,.35);
+}
+:root[data-skin="lumo"] .stat-tile .value {
+  font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1;
+  background: var(--pl-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-skin="lumo"] .stat-tile .label { font-weight: 600; letter-spacing: .02em; }
+
+/* ---- tables / heatmap ---- */
+:root[data-skin="lumo"] .genome-table-wrap, :root[data-skin="lumo"] .table-wrap, :root[data-skin="lumo"] .primers-grid-wrap,
+:root[data-skin="lumo"] .heatmap-wrap { border-radius: var(--pl-radius); box-shadow: var(--pl-card-shadow); }
+:root[data-skin="lumo"] table.cov-heatmap tr.cov-heat-row { transition: background-color .15s; }
+:root[data-skin="lumo"] table.cov-heatmap tr.cov-heat-row:hover { background: var(--pl-grad-soft); }
+:root[data-skin="lumo"] .cov-bar-track { height: 7px; border-radius: 7px; }
+:root[data-skin="lumo"] .cov-bar-fill { border-radius: 7px; transition: width .6s var(--ease); }
+:root[data-skin="lumo"] .cov-cell { border-radius: 8px; transition: transform .15s var(--ease), box-shadow .15s; }
+:root[data-skin="lumo"] .cov-cell:hover { transform: scale(1.08); box-shadow: var(--shadow-md); position: relative; z-index: 2; }
+:root[data-skin="lumo"] table.genome-table tbody tr { transition: background-color .12s; }
+
+/* ---- badges ---- */
+:root[data-skin="lumo"] .pill { border-radius: 999px; padding: 2px 10px; }
+
+/* ---- tabs ---- */
+:root[data-skin="lumo"] .seg-tab { border-radius: 8px 8px 0 0; transition: color .15s, background-color .15s; }
+:root[data-skin="lumo"] .seg-tab.active { background: var(--pl-grad-soft); }
+
+/* ---- modals / dialogs ---- */
+:root[data-skin="lumo"] .ui-dialog, :root[data-skin="lumo"] .modal-box, :root[data-skin="lumo"] .verify-modal-box {
+  border-radius: 18px; box-shadow: 0 24px 60px -12px hsla(228,60%,15%,.45); animation: pl-rise .25s var(--ease) both;
+}
+:root[data-skin="lumo"] .tour-card { border-radius: 16px; }
+
+/* ---- footer ---- */
+:root[data-skin="lumo"] .sidebar-footer { opacity: .75; }
+
+/* ---- dark mode: glow instead of shadow ---- */
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="lumo"]:not([data-theme="light"]) {
+    --pl-card-shadow: 0 1px 0 hsla(214,80%,90%,.05) inset, 0 8px 24px -12px rgba(0,0,0,.6);
+    --pl-card-shadow-hover: 0 0 0 1px hsla(214,100%,65%,.25), 0 14px 34px -12px rgba(0,0,0,.7);
+  }
+}
+:root[data-skin="lumo"][data-theme="dark"] {
+  --pl-card-shadow: 0 1px 0 hsla(214,80%,90%,.05) inset, 0 8px 24px -12px rgba(0,0,0,.6);
+  --pl-card-shadow-hover: 0 0 0 1px hsla(214,100%,65%,.25), 0 14px 34px -12px rgba(0,0,0,.7);
+}
+
+/* ===== Christmas theme (remove this block to go back) ===== */
+:root[data-skin="lumo"] {
+  --lumo-primary: hsl(354, 72%, 44%);
+  --lumo-primary-text: hsl(354, 72%, 38%);
+  --lumo-primary-10: hsla(354, 72%, 44%, .10);
+  --pl-grad: linear-gradient(135deg, hsl(354,75%,46%) 0%, hsl(8,70%,50%) 40%, hsl(145,60%,30%) 100%);
+  --pl-grad-soft: linear-gradient(135deg, hsla(354,75%,46%,.09), hsla(145,60%,30%,.10));
+  --pl-ring: 0 0 0 4px hsla(354,72%,44%,.16);
+  --seg-s: hsl(145,60%,30%);
+  --ok: hsl(145,65%,30%);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="lumo"]:not([data-theme="light"]) { --lumo-primary: hsl(354,78%,55%); --lumo-primary-text: hsl(354,100%,75%); --lumo-primary-10: hsla(354,78%,55%,.18); }
+}
+:root[data-skin="lumo"][data-theme="dark"] { --lumo-primary: hsl(354,78%,55%); --lumo-primary-text: hsl(354,100%,75%); --lumo-primary-10: hsla(354,78%,55%,.18); }
+
+/* falling snow (two layers drifting at different speeds) */
+@keyframes xm-snow-a { to { background-position: 0 700px, 120px 900px, -80px 520px; } }
+@keyframes xm-snow-b { to { background-position: 0 1000px, -150px 1300px, 90px 800px; } }
+:root[data-skin="lumo"] body::before, :root[data-skin="lumo"] body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: .75;
+}
+:root[data-skin="lumo"] body::before {
+  background-image: radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 52%),
+                    radial-gradient(2px 2px at 140px 90px, #fff 50%, transparent 52%),
+                    radial-gradient(4px 4px at 260px 10px, #fff 50%, transparent 52%);
+  background-size: 300px 300px, 330px 330px, 360px 360px;
+  animation: xm-snow-a 18s linear infinite; filter: drop-shadow(0 0 2px hsla(210,60%,60%,.6));
+}
+:root[data-skin="lumo"] body::after {
+  background-image: radial-gradient(2px 2px at 60px 120px, #fff 50%, transparent 52%),
+                    radial-gradient(3px 3px at 200px 200px, #fff 50%, transparent 52%),
+                    radial-gradient(2px 2px at 310px 60px, #fff 50%, transparent 52%);
+  background-size: 250px 250px, 280px 280px, 340px 340px;
+  animation: xm-snow-b 28s linear infinite; filter: drop-shadow(0 0 2px hsla(210,60%,60%,.6));
+}
+
+/* garland across the top of the sidebar and the page, lights blinking */
+@keyframes xm-blink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+:root[data-skin="lumo"] .sidebar::before, :root[data-skin="lumo"] .main::before {
+  content: ""; position: sticky; top: 0; display: block; height: 10px; z-index: 30; flex: none;
+  background:
+    radial-gradient(circle at 10px 5px, hsl(0,85%,55%) 3px, transparent 4px) 0 0 / 40px 10px,
+    radial-gradient(circle at 20px 5px, hsl(48,95%,55%) 3px, transparent 4px) 0 0 / 40px 10px,
+    radial-gradient(circle at 30px 5px, hsl(145,65%,45%) 3px, transparent 4px) 0 0 / 40px 10px,
+    linear-gradient(hsl(145,60%,22%), hsl(145,60%,22%)) 0 4px / 100% 2px no-repeat;
+  animation: xm-blink 2.2s ease-in-out infinite;
+}
+:root[data-skin="lumo"] .sidebar-header h1::after { content: " 🎄"; -webkit-text-fill-color: initial; }
+:root[data-skin="lumo"] .detail-header h2::before, :root[data-skin="lumo"] #overview > h2::before { content: "🎅 "; }
+:root[data-skin="lumo"] .stat-tile::before { background: repeating-linear-gradient(45deg, hsl(354,75%,46%) 0 12px, #fff 12px 20px, hsl(145,60%,30%) 20px 32px, #fff 32px 40px); }
+:root[data-skin="lumo"] .section-title::before { content: "❄"; width: auto; height: auto; background: none; color: hsl(205,80%,55%); font-size: .95em; }
+:root[data-skin="lumo"] .sidebar-footer::after { content: " 🎁 Merry Christmas!"; }
+@media (prefers-reduced-motion: reduce) { :root[data-skin="lumo"] body::before, :root[data-skin="lumo"] body::after { display: none; } }
