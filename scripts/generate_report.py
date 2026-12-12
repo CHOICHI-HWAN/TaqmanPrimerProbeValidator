@@ -413,7 +413,7 @@ def highlight_amplicon(g, set_data, labels=None):
     r_seq = set_data.get("R_seq") or ""
     f_len, r_len = len(f_seq), len(r_seq)
 
-    # mfeprimer's amplicon-extraction convention assumes the genome record is deposited on
+    # chichipes's amplicon-extraction convention assumes the genome record is deposited on
     # the same strand as the reference used to design F/R, so F always sits at the
     # amplicon's own start and R (reverse-complemented) at its end -- true for most
     # genomes, but not guaranteed for one deposited under the opposite strand convention
@@ -982,15 +982,15 @@ WORKFLOW_STAGES = [
     ("2", "필터링 (filter)",
      "@@FILTER@@"),
     ("3~4", "F/R · 프로브 결합 탐색 (primer_match / probe_match / alignment_table)",
-     "각 세트의 Forward/Reverse 프라이머 쌍은 두 엔진으로 모든 게놈에서 찾습니다: mfeprimer --virus(mismatch&le;2)와 "
-     "게놈 전체 직접 탐색(모든 위치&middot;양쪽 가닥). Probe도 mfeprimer search와 직접 탐색을 함께 씁니다. 두 결과를 비교해 더 나은 "
-     "쪽을 쓰고 어느 쪽인지 기록합니다. mismatch는 mfeprimer가 보고한 서열이 아니라 그 위치의 실제 게놈 염기와 프라이머를 "
+     "각 세트의 Forward/Reverse 프라이머 쌍은 두 엔진으로 모든 게놈에서 찾습니다: chichipes --virus(mismatch&le;2)와 "
+     "게놈 전체 직접 탐색(모든 위치&middot;양쪽 가닥). Probe도 chichipes search와 직접 탐색을 함께 씁니다. 두 결과를 비교해 더 나은 "
+     "쪽을 쓰고 어느 쪽인지 기록합니다. mismatch는 chichipes가 보고한 서열이 아니라 그 위치의 실제 게놈 염기와 프라이머를 "
      "비교해 세며(IUPAC 축퇴염기 인식), F/R 쌍은 서로 마주 보는 유효한 amplicon(최대 2000 bp)과 프라이머별 3&prime; 끝 일치를 "
      "확인하고, Probe는 amplicon 안에 있어야 합니다. mismatch 0/1/2 단계별 커버리지는 이 게놈별 표에서 계산합니다."),
     ("5", "판정 (reconcile / aggregate)",
      "validated = (primer mismatch &le; 설정값) AND (probe mismatch = 설정값) 조건을 만족하는 게놈만 "
-     "최종 통과로 집계합니다. mfeprimer는 후보 결합 위치를 찾는 데 쓰고, mismatch 개수는 그 위치의 실제 게놈 염기와 "
-     "프라이머를 직접 비교해 다시 셉니다(mfeprimer의 --misMatch는 3&prime; 끝 9염기만 반영해 5&prime; 쪽 불일치를 놓치기 때문). "
+     "최종 통과로 집계합니다. chichipes는 후보 결합 위치를 찾는 데 쓰고, mismatch 개수는 그 위치의 실제 게놈 염기와 "
+     "프라이머를 직접 비교해 다시 셉니다(chichipes의 --misMatch는 3&prime; 끝 9염기만 반영해 5&prime; 쪽 불일치를 놓치기 때문). "
      "이 재계산은 게놈 전체를 무차별 대입으로 다시 센 독립 계산과 모든 세트에서 일치함을 확인했습니다. "
      "프로브는 두 프라이머 사이에 있어야 통과로 셉니다."),
     ("6", "부가 분석 (같은 탐색 로직 재사용)",
@@ -999,7 +999,7 @@ WORKFLOW_STAGES = [
      "전체 게놈 정렬(mafft MSA), 그룹 교차 결합 분석(그룹의 모든 올리고를 서로 짝지어 두 엔진으로 탐색; 그룹 커버리지는 "
      "세트별 합집합과 교차 결합 포함 두 값으로 표시), 유전자 보존영역(자리별 &pi;에서 계산)."),
     ("7", "리니지별 유전체 다양성 (pixy &pi;)",
-     "개별 세트의 mfeprimer 매치와는 별개로, population 게놈 전체를 mafft --adjustdirection으로 한 번에 "
+     "개별 세트의 chichipes 매치와는 별개로, population 게놈 전체를 mafft --adjustdirection으로 한 번에 "
      "정렬한 뒤@@ORIENT@@ 참조유전체 좌표계로 "
      "정규화하고, 참조 행을 기준으로 all-sites VCF를 직접 만들어 pixy로 리니지별 nucleotide diversity"
      "(&pi;)를 1bp(염기 단위) 슬라이딩 윈도우로 계산합니다. amplicon 크기(보통 100&ndash;170bp)에 맞춰 "
@@ -1020,7 +1020,7 @@ def _profile_text(text):
     p = PROFILE_INFO
     if not p:
         return text.replace("@@SOURCE@@", "Nextstrain에서 최신 서열과 메타데이터를 내려받습니다.").replace(
-            "@@FILTER@@", "모호 염기(N)가 있거나 길이가 기준 미만인 게놈은 제외해, mfeprimer 검색에 쓰이는 population DB를 만듭니다."
+            "@@FILTER@@", "모호 염기(N)가 있거나 길이가 기준 미만인 게놈은 제외해, chichipes 검색에 쓰이는 population DB를 만듭니다."
         ).replace("@@ORIENT@@", "")
     ui, segs = p.get("ui", {}), p.get("segments", {})
     seg_txt = " / ".join(f"{s['label']}" for s in segs.values())
@@ -1032,7 +1032,7 @@ def _profile_text(text):
     n_rule = (f"모호 염기(N)가 전체 길이의 {mx * 100:g}%를 넘거나" if mx > 0 else "모호 염기(N)가 하나라도 있거나")
     min_len = ", ".join(f"{s['label']}&ge;{int(s['min_len']):,}bp" for s in segs.values())
     flt = (f"{n_rule} 길이가 기준({min_len}) 미만인 게놈(부분서열 포함)은 QC FAIL로 표시하고 제외해, "
-           "mfeprimer 검색에 쓰이는 population DB를 만듭니다.")
+           "chichipes 검색에 쓰이는 population DB를 만듭니다.")
     orient = (f"({esc(ui['orientation_note'])} 이 단계가 필요합니다)" if ui.get("orientation_note") else "")
     if p.get("lineage", {}).get("mode") == "auspice_clades":
         source += (" 메타데이터에는 클레이드 정의가 없어, 공식 nextstrain/nipah 워크플로를 로컬 Nextstrain CLI(nextstrain build --native)로 "
@@ -1065,7 +1065,7 @@ def render_workflow_page():
         않는지를 확인합니다.</p>
       </div>
       <div class="wf-flow">{stages_html}</div>
-      <div class="mini-table-note">사용 프로그램: Snakemake(워크플로 엔진) &middot; mfeprimer v4.2.4(결합 위치/mismatch/Tm/&Delta;G 계산 엔진)
+      <div class="mini-table-note">사용 프로그램: Snakemake(워크플로 엔진) &middot; chichipes v0.8(MFEprimer 4.2.4 호환 · 결합 위치/mismatch/Tm/&Delta;G 계산 엔진)
       &middot; mafft(다중 서열 정렬) &middot; Nextstrain(공개 서열 및 계통 메타데이터 출처)</div>
     </section>
     """
