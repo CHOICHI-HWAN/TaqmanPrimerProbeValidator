@@ -48,9 +48,8 @@ PUBLISHED_PRIMERS.md
 tools/primerhunter/*.tar.gz
 tools/primerhunter/PrimerHunter/
 
-# compiled Go probe engine (built on demand by scripts/engine_check.py)
-go/probedesign/probedesign
-go/scan/scan
+# the chichipes engine binary (downloaded by ./setup.sh)
+tools/chichipes/
 
 # data backup / restore (tools/backup_ui)
 .pre_restore_*/

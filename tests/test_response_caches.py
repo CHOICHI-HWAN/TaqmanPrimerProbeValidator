@@ -24,7 +24,7 @@ def test_read_tsv_follows_the_file_and_hands_out_copies(tmp_path):
 
 
 def test_load_params_carries_the_scan_engine():
-    assert server.load_params()["scan_engine"] in ("python", "go")
+    assert server.load_params()["scan_engine"] in ("python", "chichipes")
 
 
 def test_genome_meta_has_when_where_lineage_host():

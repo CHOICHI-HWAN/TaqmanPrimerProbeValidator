@@ -15,7 +15,7 @@ where the reverse primer's un-flipped form got placed on top of the forward prim
 site). Instead each genome's own amplicon_seq is normalized (see
 _normalize_amplicon_orientation) BEFORE mafft ever sees it, so the forward oligo always
 matches it as given (no RC needed) and the reverse oligo always needs
-reverse-complementing to match its 3' end -- true by mfeprimer's own amplicon-extraction
+reverse-complementing to match its 3' end -- true by chichipes's own amplicon-extraction
 convention for most genomes, but not guaranteed for one deposited under the opposite
 strand convention (confirmed for OQ919513/VendorD_GPC_PREVIOUS1_LASV1_P2), which is why this
 is actively checked per genome rather than assumed. Only the probe's orientation is
@@ -52,7 +52,7 @@ def read_fasta(path: Path):
 
 
 def _normalize_amplicon_orientation(amp_seq: str, f_seq: str, r_seq: str) -> str:
-    """mfeprimer's amplicon extraction assumes the genome record is deposited on the same
+    """chichipes's amplicon extraction assumes the genome record is deposited on the same
     strand as the reference used to design F/R, so F always sits at the amplicon's own
     start and R (reverse-complemented) at its end -- true for most genomes, but some
     accessions are deposited under the opposite strand convention, which flips this

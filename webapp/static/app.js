@@ -164,7 +164,7 @@ const STRINGS_EN = {
   "Primer mismatch 허용 개수 (기본 1)": "Allowed Primer Mismatches (default 1)",
   "Probe mismatch 허용 개수 (기본 0)": "Allowed Probe Mismatches (default 0)",
   "3' 말단 연속 매치 요구 염기수 (기본 2)": "Required 3' Terminal Consecutive Match (bp, default 2)",
-  "mfeprimer CPU 코어 수": "mfeprimer CPU cores",
+  "chichipes CPU 코어 수": "chichipes CPU cores",
 
   // new-set form
   "새 프라이머 세트 분석": "New Primer Set Analysis",
@@ -191,8 +191,8 @@ const STRINGS_EN = {
   "라이트/다크 모드 전환 (Toggle light/dark mode)": "Toggle light/dark mode",
   "이 결과는 서열 기반 컴퓨터 예측입니다. 실제 결합·증폭·진단 성능을 확정하지 않으므로 실험적 검증이 필요합니다.":
     "These results are computational predictions from sequences. They do not establish real binding, amplification or diagnostic performance and must be confirmed experimentally.",
-  "Nextstrain에서 최신 서열/메타데이터를 새로 받고 mfeprimer 인덱스를 다시 만듭니다":
-    "Fetches the latest sequences/metadata from Nextstrain and rebuilds the mfeprimer index",
+  "Nextstrain에서 최신 서열/메타데이터를 새로 받고 검색용 파일(.fai)을 다시 만듭니다":
+    "Fetches the latest sequences/metadata from Nextstrain and rebuilds the search files (.fai)",
   "현재 데이터로 전체 세트 분석을 처음부터 다시 계산합니다": "Recomputes every set from scratch using the current data",
   "모든 세트의 종합 분석 결과를 세트당 1페이지씩 PDF로 정리합니다": "Compiles every set's results into a PDF, one page per set",
   "창을 닫아도 실행은 서버에서 계속됩니다": "Closing this window doesn't stop the run -- it keeps going on the server",
@@ -1057,7 +1057,7 @@ function highlightAmplicon(g, setData, labels) {
   const fLen = fSeq.length;
   const rLen = rSeq.length;
 
-  // mfeprimer's amplicon-extraction convention assumes the genome record is deposited on
+  // chichipes's amplicon-extraction convention assumes the genome record is deposited on
   // the same strand as the reference used to design F/R, so F always sits at the
   // amplicon's own start and R (reverse-complemented) at its end -- true for most genomes,
   // but some accessions are deposited under the opposite strand convention, which flips
@@ -1485,8 +1485,8 @@ function renderProbeDesign(r, ctx = { vals: new Map(), running: null, setData: {
     ${escHtml(r.generated)} 실행. ${pdScopeBadge(r.host_scope)} <span class="note">(집계 대상 ${r.population_n ?? "전체"}개)</span></p>
     <p class="note"><b>등록된 Probe</b> <span class="mono">${escHtml(reg.seq || "")}</span> · Tm ${reg.tm != null ? reg.tm : "&mdash;"}&deg;C · 정렬에서 완전 일치 ${reg.msa_cov0}${pct(reg.msa_cov0)}</p>
     ${rows ? `<div style="overflow:auto;"><table class="mini-reference-table"><tr><th>#</th><th>서열 (5′→3′)</th><th>출처</th><th>가닥</th><th>길이</th><th>IUPAC</th><th>Tm&deg;C <span class="note">(Primer3 Tm)</span></th><th>GC</th><th>정렬 열</th>
-      <th>정렬 완전 일치(0 mm)</th><th>1 mm 이하</th><th>MFEprimer population (${r.probe_mismatch} mm)</th><th>실제 검증</th></tr>${rows}</table></div>
-      <p class="note">Tm은 출처마다 자기 계산식 값이고(자체 규칙: nearest-neighbour, Primer3: Primer3 계산) 괄호는 같은 조건(250 nM, 50 mM Na⁺)의 Primer3 Tm이라 MFEprimer의 Tm과 몇 도 다를 수 있습니다. Primer3 후보는 Primer3의 internal oligo 설계(Tm·GC·poly-X·hairpin·penalty)로 뽑고 5′ G인 가닥은 뺐으며, IUPAC는 뒤에서 같은 방식으로 넣었습니다. 합성 전에 hairpin/dimer와 형광체 위치(5′ 형광체, 3′ 소광체)를 따로 확인하세요. 이 결과는 in silico 후보입니다.</p>`
+      <th>정렬 완전 일치(0 mm)</th><th>1 mm 이하</th><th>chichipes population (${r.probe_mismatch} mm)</th><th>실제 검증</th></tr>${rows}</table></div>
+      <p class="note">Tm은 출처마다 자기 계산식 값이고(자체 규칙: nearest-neighbour, Primer3: Primer3 계산) 괄호는 같은 조건(250 nM, 50 mM Na⁺)의 Primer3 Tm이라 chichipes의 Tm과 몇 도 다를 수 있습니다. Primer3 후보는 Primer3의 internal oligo 설계(Tm·GC·poly-X·hairpin·penalty)로 뽑고 5′ G인 가닥은 뺐으며, IUPAC는 뒤에서 같은 방식으로 넣었습니다. 합성 전에 hairpin/dimer와 형광체 위치(5′ 형광체, 3′ 소광체)를 따로 확인하세요. 이 결과는 in silico 후보입니다.</p>`
       : "<p class='note'>규칙을 통과한 후보가 없습니다 (Tm/GC 조건이 이 영역에는 너무 엄격할 수 있습니다).</p>"}`;
 }
 
@@ -1996,7 +1996,7 @@ function renderDimerHairpin(dh) {
   const dimerEntries = Object.entries(dh.dimer || {});
   const hairpinEntries = Object.entries(dh.hairpin || {});
   if (!dimerEntries.length && !hairpinEntries.length) {
-    return `<div class="note">감지된 dimer/hairpin 없음 (mfeprimer score cutoff 이상)</div>
+    return `<div class="note">감지된 dimer/hairpin 없음 (chichipes score cutoff 이상)</div>
       <div class="note" style="margin-top:4px;">&Delta;G &le; ${threshold} kcal/mol이면 &ldquo;주의&rdquo;로 표시하는 참고 기준선입니다.</div>`;
   }
   const row = (label, dg, extraHtml, align) => {
@@ -2358,7 +2358,7 @@ const NAV_VIEW_BTN = { overview: "overviewBtn", paramsView: "paramsBtn", changel
 NAV_VIEW_BTN.requirementsView = "requirementsBtn";
 NAV_VIEW_BTN.engineView = "engineBtn";
 NAV_VIEW_BTN.genomeMapView = "genomeMapBtn";
-const NAV_TITLE = { genomeMapView: "프라이머 매핑지도", engineView: "엔진 검증 (Go)", overview: "전체 대시보드", addForm: "새 프라이머 세트 분석", paramsView: "분석 파라미터", changelogView: "변경 이력", guideView: "파이프라인 개요 / 가이드",
+const NAV_TITLE = { genomeMapView: "프라이머 매핑지도", engineView: "엔진 검증 (chichipes)", overview: "전체 대시보드", addForm: "새 프라이머 세트 분석", paramsView: "분석 파라미터", changelogView: "변경 이력", guideView: "파이프라인 개요 / 가이드",
   diversityView: "리니지별 유전체 다양성", geneConsView: "유전자 보존영역", redesignView: "리니지별 재설계", vennView: "커버리지 벤 다이어그램", metadataView: "메타데이터 / 지도",
   primersView: "프라이머 입력 / 관리", litView: "문헌 프라이머", standardsView: "표준물질 대표성", metaTableView: "메타데이터 표", stdMgrView: "표준물질 입력 / 관리", requirementsView: "요구사항 기록" };
 // ---- 감염병 정보 / 감염 경과 · 바이러스량: the text lives in the virus profile (profiles/<id>.json "disease" and "course") ----
@@ -2753,7 +2753,7 @@ function renderDetail(setData) {
           <label class="note" title="후보를 어디서 뽑을지: 자체 규칙 / Primer3의 internal oligo 설계 / 둘 다 (둘 다이면 절반씩)">후보 출처 <select id="probeDesignMethod"><option value="both">둘 다</option><option value="primer3">Primer3</option><option value="own">자체 규칙</option></select></label>
           <label class="note" title="Probe Tm을 두 프라이머 중 더 높은 쪽보다 몇 도 높게 할지 (최소 ~ 최대). 기본 +3 ~ +10 °C">Tm + <input id="probeDesignTmMin" type="number" step="0.5" value="3" style="width:52px;">~<input id="probeDesignTmMax" type="number" step="0.5" value="10" style="width:52px;">&deg;C</label>
           <label class="note" title="후보 1개에 넣을 수 있는 IUPAC(변이 허용, 예: R=A/G) 염기 수. 0이면 consensus 그대로">IUPAC 최대 <input id="probeDesignIupac" type="number" min="0" max="4" value="2" style="width:48px;"></label>
-          <label class="note" title="MFEprimer population 검색의 최대 mismatch (기본 0 = 파이프라인의 Probe 기준)">mismatch <input id="probeDesignMm" type="number" min="0" max="3" value="0" style="width:48px;"></label>
+          <label class="note" title="chichipes population 검색의 최대 mismatch (기본 0 = 파이프라인의 Probe 기준)">mismatch <input id="probeDesignMm" type="number" min="0" max="3" value="0" style="width:48px;"></label>
           <button id="probeDesignRunBtn" class="btn btn-secondary">&#9654; Probe 설계 실행</button>
           <button id="probeBestBtn" class="btn btn-primary" title="위 조건으로 후보를 만들고, 후보 전부를 실제 검증 과정에 태워 결과가 가장 좋은 Probe를 찾습니다 (후보당 약 7초, 후보 20개면 2~3분). 후보 수는 위의 '후보' 칸을 따릅니다 (이 버튼은 기본 20).">&#127942; 최적 Probe 자동 탐색</button>
         </div>
@@ -4202,7 +4202,7 @@ function renderGroupDetail(g) {
 
     ${renderComboSection("combo", "교차 결합 분석 (Cross-binding, Population)",
       `각 세트를 독립적으로 분석해 단순 합집합만 내는 대신, 이 그룹의 모든 F/R/Probe를 하나로 모아
-      다시 mfeprimer 검색을 수행해 <b>세트 간에 의도치 않게 결합하는 조합</b>(예: 세트1의 F가 세트2의
+      다시 chichipes 검색을 수행해 <b>세트 간에 의도치 않게 결합하는 조합</b>(예: 세트1의 F가 세트2의
       R과 결합, 세트2의 Probe가 세트1의 amplicon 안에 위치)까지 실제로 찾아낸 결과입니다.`,
       renderSizeFilterNote(g.size_filter))}
 
@@ -4412,7 +4412,7 @@ function showMfeprimerStatus(st, auto) {
   el.style.color = st.ok ? "var(--ok)" : "var(--bad)";
   el.innerHTML = st.ok
     ? `✔ ${escHtml(st.version)} — <code>${escHtml(st.path)}</code>${auto ? " (자동 탐색)" : ""}`
-    : `✘ ${escHtml(st.error || "mfeprimer를 찾을 수 없습니다")}${st.path ? ` — <code>${escHtml(st.path)}</code>` : ""}`;
+    : `✘ ${escHtml(st.error || "chichipes를 찾을 수 없습니다")}${st.path ? ` — <code>${escHtml(st.path)}</code>` : ""}`;
 }
 
 $("#checkMfeprimerBtn").addEventListener("click", async () => {
@@ -6043,7 +6043,7 @@ function guideStage(num, title, desc, items) {
 // the two main branches (core verdict path vs. dashboard-only supplementary analyses) relate
 // -- the textual step list above already explains WHAT each stage computes, this shows HOW
 // the actual process calls wire together (Snakemake DAG dependency + external binary calls).
-const DIAG_TOOL_COLOR = { mfeprimer: "#F2A65A", mafft: "#54A24B", pixy: "#B279A2", python: "var(--muted)" };
+const DIAG_TOOL_COLOR = { chichipes: "#F2A65A", mafft: "#54A24B", pixy: "#B279A2", python: "var(--muted)" };
 // The diagram texts are written with HTML entities (&rarr; ...), so only a bare "&" and "<" / ">" are escaped.
 function diagText(t) {
   return String(t).replace(/&(?![a-zA-Z]+;|#\d+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -6097,7 +6097,7 @@ function renderPipelineDiagram() {
   A(500, 116, 500, 136, {});
   B(360, 138, 280, 40, [{ text: "rename_headers.py &rarr; filter.py (+ 방향 통일)", bold: true }, { text: "N 염기 / 길이 기준 필터링", small: true }]);
   A(500, 178, 500, 200, {});
-  B(340, 202, 320, 44, [{ text: "population FASTA (S/L, filtered) + mfeprimer index", bold: true }],
+  B(340, 202, 320, 44, [{ text: "population FASTA (S/L, filtered) + chichipes index", bold: true }],
     { fill: "var(--card)", dashed: true, textColor: "var(--accent)" });
   A(500, 246, 500, 268, { label: "이 지점에서 두 경로로 분기", labelDx: 10, labelDy: 4 });
 
@@ -6110,11 +6110,11 @@ function renderPipelineDiagram() {
   const lx = 40, lw = 420;
   parts.push(`<text x="${lx + lw - 4}" y="292" text-anchor="end" font-size="11" font-weight="700" fill="var(--accent)">핵심 판정 경로 (reconcile까지 이어짐)</text>`);
   A(150, 268, 150, 300, {});
-  B(lx, 300, lw, 52, [{ text: "primer_match", bold: true }, { text: "run_primer.py — mfeprimer --virus (mismatch ≤2)", small: true }], { stroke: "var(--accent)" });
-  parts.push(diagToolPill(lx + lw - 70, 316, "mfeprimer", "mfeprimer --virus"));
+  B(lx, 300, lw, 52, [{ text: "primer_match", bold: true }, { text: "run_primer.py — chichipes --virus (mismatch ≤2)", small: true }], { stroke: "var(--accent)" });
+  parts.push(diagToolPill(lx + lw - 70, 316, "chichipes", "chichipes --virus"));
   A(150, 352, 150, 384, {});
-  B(lx, 384, lw, 60, [{ text: "build_alignment_table.py", bold: true }, { text: "두 엔진(mfeprimer + 게놈 직접 탐색) 비교, 게놈 염기로 mismatch 재계산", small: true }], { stroke: "var(--accent)" });
-  parts.push(diagToolPill(lx + lw - 70, 400, "mfeprimer", "mfeprimer search"));
+  B(lx, 384, lw, 60, [{ text: "build_alignment_table.py", bold: true }, { text: "두 엔진(chichipes + 게놈 직접 탐색) 비교, 게놈 염기로 mismatch 재계산", small: true }], { stroke: "var(--accent)" });
+  parts.push(diagToolPill(lx + lw - 70, 400, "chichipes", "chichipes search"));
   parts.push(diagToolPill(lx + lw - 70, 412, "python", "+ 자체 Python"));
   A(150, 444, 150, 476, {});
   B(lx, 476, lw, 44, [{ text: "reconcile.py", bold: true }, { text: "validated = primer(3′ 끝 포함) &cap; probe(amplicon 안)", small: true }], { stroke: "var(--accent)" });
@@ -6125,10 +6125,10 @@ function renderPipelineDiagram() {
   const rx = 540, rw = 420;
   parts.push(`<text x="${rx + 4}" y="292" text-anchor="start" font-size="11" font-weight="700" fill="var(--muted)">부가 분석 (대시보드 전용 &mdash; reconcile을 거치지 않음)</text>`);
   const rRows = [
-    { y: 300, lines: [{ text: "refgenome_binding.py", bold: true }, { text: "단일 참조유전체 결합위치", small: true }], tool: "mfeprimer", toolLabel: "mfeprimer --virus" },
-    { y: 358, lines: [{ text: "standard_primer/probe_match &rarr; standard_alignment_table.py", bold: true }, { text: "KDCA 표준물질 DB 검증", small: true }], tool: "mfeprimer", toolLabel: "mfeprimer" },
+    { y: 300, lines: [{ text: "refgenome_binding.py", bold: true }, { text: "단일 참조유전체 결합위치", small: true }], tool: "chichipes", toolLabel: "chichipes --virus" },
+    { y: 358, lines: [{ text: "standard_primer/probe_match &rarr; standard_alignment_table.py", bold: true }, { text: "KDCA 표준물질 DB 검증", small: true }], tool: "chichipes", toolLabel: "chichipes" },
     { y: 416, lines: [{ text: "msa_alignment.py (build_msa.py)", bold: true }, { text: "세트별 amplicon 다중정렬", small: true }], tool: "mafft", toolLabel: "mafft" },
-    { y: 474, lines: [{ text: "dimer_hairpin_check.py", bold: true }, { text: "self/cross-dimer, hairpin 위험", small: true }], tool: "mfeprimer", toolLabel: "mfeprimer dimer+hairpin" },
+    { y: 474, lines: [{ text: "dimer_hairpin_check.py", bold: true }, { text: "self/cross-dimer, hairpin 위험", small: true }], tool: "chichipes", toolLabel: "chichipes dimer+hairpin" },
     { y: 532, lines: [{ text: "build_diversity_vcf.py &rarr; run_pixy.py", bold: true }, { text: "전체게놈 정렬(방향보정) &rarr; 리니지별 &#960;", small: true }], tool: "pixy", toolLabel: "mafft &rarr; pixy" },
   ];
   rRows.forEach((r) => {
@@ -6152,13 +6152,13 @@ function renderPipelineDiagram() {
   const noteY = convY + 160;
   B(60, noteY, 880, 56,
     [{ text: "온디맨드 예외: 웹앱의 \"+ 새 프라이머 세트 분석\", 그룹 이차구조/미세조정 제안", bold: true },
-     { text: "Snakemake DAG를 거치지 않고 live_analyze.py / webapp/server.py가 그 자리에서 직접 mfeprimer(--virus/search/dimer/hairpin) + mafft를 호출", small: true }],
+     { text: "Snakemake DAG를 거치지 않고 live_analyze.py / webapp/server.py가 그 자리에서 직접 chichipes(--virus/search/dimer/hairpin) + mafft를 호출", small: true }],
     { stroke: "var(--warn)", dashed: true });
 
   const H = noteY + 76;
   return `<svg viewBox="0 0 ${W} ${H}" class="pipeline-diagram-svg" preserveAspectRatio="xMidYMid meet">${parts.join("")}</svg>
     <div class="pipeline-diagram-legend">
-      <span><span class="dot" style="background:${DIAG_TOOL_COLOR.mfeprimer}"></span>mfeprimer 호출</span>
+      <span><span class="dot" style="background:${DIAG_TOOL_COLOR.chichipes}"></span>chichipes 호출</span>
       <span><span class="dot" style="background:${DIAG_TOOL_COLOR.mafft}"></span>mafft 호출</span>
       <span><span class="dot" style="background:${DIAG_TOOL_COLOR.pixy}"></span>pixy 호출</span>
       <span><span class="dot" style="background:var(--muted)"></span>순수 Python(외부 도구 미호출)</span>
@@ -6170,36 +6170,36 @@ function renderGuidePage() {
     guideStage("1", "데이터 수집 (fetch)",
       "Nextstrain(nextstrain.org/lassa)에서 LASV S segment / L segment의 최신 서열과 메타데이터(lineage, 국가, 날짜 등)를 내려받습니다."),
     guideStage("2", "필터링 (filter)",
-      "모호 염기(N)가 하나라도 있거나 길이가 기준(S&ge;3000bp, L&ge;6000bp) 미만인 게놈은 제외해, mfeprimer 검색에 쓰이는 population DB를 만듭니다. 통과한 게놈은 <b>참조유전체와 같은 방향으로 통일</b>합니다 — 반대 가닥으로 등록된 서열은 참조와 공유하는 11-mer 개수로 판별해 역상보로 뒤집은 뒤 분석하므로, 좌표·증폭 산물 서열·정렬이 모든 게놈에서 같은 방향입니다(뒤집은 게놈 목록은 <code>data/filtered/&lt;seg&gt;_orientation.tsv</code>)."),
+      "모호 염기(N)가 하나라도 있거나 길이가 기준(S&ge;3000bp, L&ge;6000bp) 미만인 게놈은 제외해, chichipes 검색에 쓰이는 population DB를 만듭니다. 통과한 게놈은 <b>참조유전체와 같은 방향으로 통일</b>합니다 — 반대 가닥으로 등록된 서열은 참조와 공유하는 11-mer 개수로 판별해 역상보로 뒤집은 뒤 분석하므로, 좌표·증폭 산물 서열·정렬이 모든 게놈에서 같은 방향입니다(뒤집은 게놈 목록은 <code>data/filtered/&lt;seg&gt;_orientation.tsv</code>)."),
     guideStage("3~4", "F/R · 프로브 결합 탐색 (primer_match / probe_match / alignment_table)",
-      `각 세트의 Forward/Reverse 프라이머 쌍은 <b>두 가지 엔진</b>으로 모든 게놈에서 찾습니다: <b>mfeprimer --virus</b>(mismatch&le;2로 넓게 탐색)와 <b>게놈 전체 직접 탐색</b>(모든 위치·양쪽 가닥을 직접 비교). Probe도 같은 방식으로 mfeprimer <b>search</b>와 직접 탐색을 함께 씁니다. 두 결과를 비교해 더 나은 쪽을 쓰고, 어느 쪽 결과인지 기록합니다.`,
-      [`mismatch${fn("mismatch")}는 mfeprimer가 보고한 서열이 아니라 <b>그 위치의 실제 게놈 염기</b>와 프라이머를 비교해 셉니다. IUPAC 축퇴염기${fn("iupac")}(R/Y/S/W/K/M/B/D/H/V/N)는 어느 쪽 염기든 해당 코드에 포함되면 일치로 봅니다.`,
+      `각 세트의 Forward/Reverse 프라이머 쌍은 <b>두 가지 엔진</b>으로 모든 게놈에서 찾습니다: <b>chichipes --virus</b>(mismatch&le;2로 넓게 탐색)와 <b>게놈 전체 직접 탐색</b>(모든 위치·양쪽 가닥을 직접 비교). Probe도 같은 방식으로 chichipes <b>search</b>와 직접 탐색을 함께 씁니다. 두 결과를 비교해 더 나은 쪽을 쓰고, 어느 쪽 결과인지 기록합니다.`,
+      [`mismatch${fn("mismatch")}는 chichipes가 보고한 서열이 아니라 <b>그 위치의 실제 게놈 염기</b>와 프라이머를 비교해 셉니다. IUPAC 축퇴염기${fn("iupac")}(R/Y/S/W/K/M/B/D/H/V/N)는 어느 쪽 염기든 해당 코드에 포함되면 일치로 봅니다.`,
        `F/R 프라이머 쌍은 두 프라이머가 서로 마주 보는 유효한 amplicon${fn("amplicon")}(방향·최대 2000 bp)을 이루는 조합만 인정하고, 프라이머마다 <b>3′ 끝 연속 일치</b>(기본 2염기)도 확인합니다. Probe는 <b>두 프라이머 사이(amplicon 안)</b>에 있어야 하며 양쪽 가닥을 모두 봅니다.`,
        `mismatch 0/1/2 단계별 커버리지는 따로 검색하지 않고, 위 게놈별 표(<code>mismatch_table.tsv</code>)에서 계산합니다.`,
        `비교 결과는 게놈별 <code>fr_source</code> 열, <code>engine_comparison.tsv</code>, 세트별 일치율 <code>output/summary/engine_concordance.tsv</code>에 남습니다.`]),
     guideStage("5", "판정 (reconcile / aggregate)",
-      "<b>validated = (F/R 프라이머 mismatch &le; 설정값, 3′ 끝 일치) AND (probe mismatch = 설정값, amplicon 안)</b> 조건을 만족하는 게놈만 최종 통과로 집계합니다. 설정값은 \"⚙ 분석 파라미터 설정\" 페이지에서 바꿀 수 있고, 바꾼 뒤 \"분석 다시하기\"를 누르면 mfeprimer를 다시 돌리지 않고 판정 단계만 다시 계산합니다.",
+      "<b>validated = (F/R 프라이머 mismatch &le; 설정값, 3′ 끝 일치) AND (probe mismatch = 설정값, amplicon 안)</b> 조건을 만족하는 게놈만 최종 통과로 집계합니다. 설정값은 \"⚙ 분석 파라미터 설정\" 페이지에서 바꿀 수 있고, 바꾼 뒤 \"분석 다시하기\"를 누르면 chichipes를 다시 돌리지 않고 판정 단계만 다시 계산합니다.",
       ["프라이머만 통과하고 프로브가 실패한 게놈은 <b>probe dropout</b>으로 따로 셉니다(프로브가 맞지 않으면 프라이머가 증폭해도 신호가 안 날 수 있기 때문).",
        "세트별 요약(<code>summary.tsv</code>)과 리니지별 요약(<code>summary_by_lineage.tsv</code>)이 만들어집니다."]),
-    guideStage("5b", "판정 방식과 mfeprimer의 관계 (검증 결과)",
-      "mfeprimer는 <b>후보 결합 위치를 찾는 데</b> 쓰고, 판정에 쓰는 mismatch 개수는 그 위치의 <b>실제 게놈 염기와 프라이머를 직접 비교해 다시 셉니다</b>. mfeprimer가 보고하는 mismatch만으로는 5′ 쪽 불일치를 놓치기 때문입니다.",
-      ["<b>왜 다시 세는가</b>: mfeprimer의 <code>--misMatch</code>는 프라이머 전체가 아니라 <b>3′ 끝 k-mer(기본 9염기) 안</b>의 mismatch만 반영하고, 보고하는 서열(fpSeq/rpSeq)도 게놈이 아니라 프라이머 자신입니다. 그래서 5′ 쪽에 mismatch가 있어도 \"0\"으로 나옵니다. 예) Nipah P001의 R 프라이머는 78개 게놈에서 5′ 끝 두 번째 염기가 다릅니다(mfeprimer는 0으로 보고).",
+    guideStage("5b", "판정 방식과 chichipes의 관계 (검증 결과)",
+      "chichipes는 <b>후보 결합 위치를 찾는 데</b> 쓰고, 판정에 쓰는 mismatch 개수는 그 위치의 <b>실제 게놈 염기와 프라이머를 직접 비교해 다시 셉니다</b>. chichipes가 보고하는 mismatch만으로는 5′ 쪽 불일치를 놓치기 때문입니다.",
+      ["<b>왜 다시 세는가</b>: chichipes의 <code>--misMatch</code>는 프라이머 전체가 아니라 <b>3′ 끝 k-mer(기본 9염기) 안</b>의 mismatch만 반영하고, 보고하는 서열(fpSeq/rpSeq)도 게놈이 아니라 프라이머 자신입니다. 그래서 5′ 쪽에 mismatch가 있어도 \"0\"으로 나옵니다. 예) Nipah P001의 R 프라이머는 78개 게놈에서 5′ 끝 두 번째 염기가 다릅니다(chichipes는 0으로 보고).",
        "<b>검증 방법</b>: 게놈의 모든 위치·양쪽 가닥에 프라이머를 한 칸씩 대어 mismatch를 세는 독립 계산(<code>scripts/audit_recount.py</code>)과 파이프라인의 게놈별 표를 비교합니다. LASV 25개 세트와 Nipah 2개 세트의 모든 게놈에서 표가 독립 계산보다 적은 mismatch를 주장하는 경우가 없습니다(표가 더 높게 나오는 경우는 두 프라이머가 증폭 산물을 이루는 사이트만 고르기 때문이며 정상).",
-       "<b>mfeprimer 원 결과와의 비교(2026-10-15)</b>: ① mfeprimer만 통과시키는 게놈은 5′ 쪽 mismatch가 2개 이상인 경우입니다(LASV P003 98개, P011 208개). ② 우리만 통과시키는 게놈은 mfeprimer가 <code>--misMatch 1</code>에서 실제로 mismatch 1개 이하인 사이트를 놓친 경우입니다(LASV P001 90개). ③ <code>--misMatch 2</code>는 거의 모든 게놈을 통과시켜 판정 기준으로 쓸 수 없습니다(LASV P016~P019는 우리 기준 0건인데 mfeprimer는 100%). ④ 프로브 단독 검색은 두 방법이 거의 같고, 차이(LASV P007 88→39)는 증폭 산물 밖에서 결합하는 프로브를 우리가 제외한 결과입니다.",
-       "<b>두 엔진을 모두 돌려 비교</b>: 모든 게놈에 mfeprimer와 <b>게놈 전체 직접 탐색</b>(모든 위치·양쪽 가닥, 마주 보는 쌍, 2000 bp 이내)을 함께 적용하고, 더 나은 쌍(3′ 끝 정상 → 총 mismatch 적은 쪽)을 최종 결과로 씁니다. 어느 엔진의 쌍인지는 게놈별 표의 <code>fr_source</code>에, 게놈마다 두 엔진의 결과와 판정 일치 여부는 <code>output/primers/&lt;ID&gt;/alignment/engine_comparison.tsv</code>와 요약 <code>output/summary/engine_concordance.tsv</code>에 남습니다. 직접 탐색이 mfeprimer보다 나쁜 경우는 한 건도 없었고(LASV 25개·Nipah 2개 세트), mfeprimer가 놓친 쌍은 일부 세트에서만 나옵니다(예: LASV P004 29개, P020 22개 게놈).",
+       "<b>MFEprimer 4.2.4 원 결과와의 비교(2026-10-15, chichipes 도입 전 측정)</b>: ① MFEprimer만 통과시키는 게놈은 5′ 쪽 mismatch가 2개 이상인 경우입니다(LASV P003 98개, P011 208개). ② 우리만 통과시키는 게놈은 MFEprimer가 <code>--misMatch 1</code>에서 실제로 mismatch 1개 이하인 사이트를 놓친 경우입니다(LASV P001 90개). ③ <code>--misMatch 2</code>는 거의 모든 게놈을 통과시켜 판정 기준으로 쓸 수 없습니다(LASV P016~P019는 우리 기준 0건인데 MFEprimer는 100%). ④ 프로브 단독 검색은 두 방법이 거의 같고, 차이(LASV P007 88→39)는 증폭 산물 밖에서 결합하는 프로브를 우리가 제외한 결과입니다.",
+       "<b>두 엔진을 모두 돌려 비교</b>: 모든 게놈에 chichipes와 <b>게놈 전체 직접 탐색</b>(모든 위치·양쪽 가닥, 마주 보는 쌍, 2000 bp 이내)을 함께 적용하고, 더 나은 쌍(3′ 끝 정상 → 총 mismatch 적은 쪽)을 최종 결과로 씁니다. 어느 엔진의 쌍인지는 게놈별 표의 <code>fr_source</code>에, 게놈마다 두 엔진의 결과와 판정 일치 여부는 <code>output/primers/&lt;ID&gt;/alignment/engine_comparison.tsv</code>와 요약 <code>output/summary/engine_concordance.tsv</code>에 남습니다. 직접 탐색이 chichipes보다 나쁜 경우는 한 건도 없었고(LASV 25개·Nipah 2개 세트), chichipes가 놓친 쌍은 일부 세트에서만 나옵니다(예: LASV P004 29개, P020 22개 게놈).",
        "<b>프로브 위치</b>: 프로브는 두 프라이머 사이(증폭 산물 안)에 결합해야 통과로 셉니다.",
-       "<b>한계</b>: Tm·&Delta;G·dimer·hairpin은 mfeprimer의 계산값을 그대로 보여 줍니다. 이 값은 3′ 끝 변이형 기준이라 5′ 쪽 mismatch가 있는 게놈에서는 근사값입니다. 판정(validated)에는 쓰이지 않습니다.",
-       "인용: Wang K, et al. MFEprimer-3.0: quality control for PCR primers. <i>Nucleic Acids Res</i>. 2019 (doi:10.1093/nar/gkz351)."]),
+       "<b>한계</b>: Tm·&Delta;G·dimer·hairpin은 chichipes의 계산값을 그대로 보여 줍니다. 이 값은 3′ 끝 변이형 기준이라 5′ 쪽 mismatch가 있는 게놈에서는 근사값입니다. 판정(validated)에는 쓰이지 않습니다.",
+       "chichipes는 MFEprimer 4.2.4의 입력·출력과 같은 결과를 내도록 처음부터 새로 만든 엔진입니다(동일성은 '엔진 검증'과 17개 패널 비교로 확인). 인용(호환 대상): Wang K, et al. MFEprimer-3.0: quality control for PCR primers. <i>Nucleic Acids Res</i>. 2019 (doi:10.1093/nar/gkz351)."]),
     guideStage("6", "부가 분석 (같은 탐색 로직 재사용)",
       "판정과 별개로, 검증에 도움이 되는 추가 정보를 같은 방식으로 계산합니다.",
       ["<b>표준물질 매치(선택 사항)</b>: 분석 대상 게놈 대신 표준물질(양성대조물질, 몇 개의 짧은 서열) DB에 대해 동일하게 검색 — 실제 wet-lab 양성대조군과 맞는지 확인. 표준물질을 등록하지 않으면 이 단계는 건너뛰고 화면에는 \"미등록\"으로 표시됩니다.",
        `<b>참조유전체 결합위치</b>: 단일 대표 유전체(${typeof refAccList === "function" ? refAccList() : "S=AY628203, L=AY628202"})에 대해 F/Probe/R이 어느 유전자 영역에 결합하는지 좌표로 확인.`,
-       `<b>게놈별 F/Probe/R 미스매치 표</b>: 분석 대상 게놈 각각에 대해 F/Probe/R mismatch, 결합위치, Tm${fn("tm")}, &Delta;G${fn("dg")}(결합 자유에너지)를 계산(Tm·&Delta;G는 mfeprimer 값).`,
+       `<b>게놈별 F/Probe/R 미스매치 표</b>: 분석 대상 게놈 각각에 대해 F/Probe/R mismatch, 결합위치, Tm${fn("tm")}, &Delta;G${fn("dg")}(결합 자유에너지)를 계산(Tm·&Delta;G는 chichipes 값).`,
        "<b>전체 게놈 정렬(MSA)</b>: mafft로 모든 결합 게놈의 amplicon을 한 번에 정렬. 점(.)은 프라이머/프로브 구간에서는 올리고 자신의 염기, 그 밖에서는 consensus와의 일치를 뜻하며 선택 상자로 consensus 기준으로 바꿀 수 있습니다.",
        "<b>그룹 교차 결합 분석</b>: 여러 세트를 그룹으로 묶었을 때, 각 세트를 독립적으로 보는 대신 그룹의 모든 F/R/Probe 올리고를 서로 짝지어(예: 세트1의 F + 세트2의 R + 어느 세트의 프로브) 두 엔진으로 모든 게놈에서 찾습니다. 그룹 커버리지는 <b>합집합(세트별 단독)</b>과 <b>교차 결합 포함</b> 두 값으로 함께 표시합니다.",
        "<b>유전자 보존영역</b>: 아래 7단계의 자리별 &#960;로 참조유전체의 유전자마다 전체와 리니지/클레이드별 보존 정도, 가장 긴 보존 구간을 계산(새 분석 단계 없음)."]),
     guideStage("7", `리니지${fn("lineage")}별 유전체 다양성 (pixy &#960;)`,
-      `개별 세트의 mfeprimer 매치와는 별개로, population 게놈 하나하나를 <b>mafft --keeplength --add</b>로 참조유전체 하나에 독립적으로 정렬한 뒤(LASV S/L 게놈은 GenBank 등록 방향이 서로 달라 --adjustdirection도 함께 사용) 참조 행을 기준으로 all-sites VCF${fn("vcf")}를 직접 만들어 <a href="https://github.com/ksamuk/pixy" target="_blank" rel="noopener">pixy</a>로 리니지별 nucleotide diversity(&#960;)${fn("pi")}를 1bp(염기 단위) 슬라이딩 윈도우로 계산합니다. 전체 population을 한 번에 조인트 정렬하지 않는 이유: 리니지 간 발산도가 큰 게놈이 섞이면 정렬 자체가 뒤틀려 실제로는 정상인 게놈도 결측(N) 처리되는 문제가 있었음(실측 확인 후 이 방식으로 교체).`,
+      `개별 세트의 chichipes 매치와는 별개로, population 게놈 하나하나를 <b>mafft --keeplength --add</b>로 참조유전체 하나에 독립적으로 정렬한 뒤(LASV S/L 게놈은 GenBank 등록 방향이 서로 달라 --adjustdirection도 함께 사용) 참조 행을 기준으로 all-sites VCF${fn("vcf")}를 직접 만들어 <a href="https://github.com/ksamuk/pixy" target="_blank" rel="noopener">pixy</a>로 리니지별 nucleotide diversity(&#960;)${fn("pi")}를 1bp(염기 단위) 슬라이딩 윈도우로 계산합니다. 전체 population을 한 번에 조인트 정렬하지 않는 이유: 리니지 간 발산도가 큰 게놈이 섞이면 정렬 자체가 뒤틀려 실제로는 정상인 게놈도 결측(N) 처리되는 문제가 있었음(실측 확인 후 이 방식으로 교체).`,
       ["S/L segment 각각 하나의 all-sites VCF + populations.txt를 만들고(<code>build_diversity_vcf</code>), pixy가 리니지별 &#960;를 윈도우 단위로 산출합니다(<code>run_pixy</code>, multiallelic 사이트도 <code>--include_multiallelic_snps</code>로 포함).",
        "결과는 \"🧬 리니지별 유전체 다양성\" 페이지에서 Nextstrain의 genome-wide entropy 패널과 비슷한 형태(리니지별 색상 라인 + 유전자 경계)로 볼 수 있고, 각 프라이머 세트 상세 페이지에서도 그 세트의 F/Probe/R 결합 위치에 맞춰 확대된 오버레이 차트와 전체 게놈 정렬(MSA) 위 막대그래프(히스토그램)로 함께 표시됩니다.",
        "윈도우를 1bp(염기 단위)로 잡은 이유: amplicon 크기가 보통 100~170bp 정도라, 50bp 단위로는 한 amplicon 안에 막대가 2~3개밖에 안 나와 구조를 보기 어렵기 때문입니다. 대신 염기 단위라 리니지별 오버레이 차트는 실제 변이가 있는 정확한 위치에서만 뾰족하게 튀는 형태가 됩니다(구간 신호가 아니라 그 염기 하나의 변이 여부 신호이기 때문) — MSA 위 히스토그램은 리니지 평균을 내기 때문에 상대적으로 덜 들쭉날쭉합니다."]),
@@ -6238,7 +6238,7 @@ function renderGuidePage() {
         <tr><th></th><th>NCBI Primer-BLAST</th><th>이 파이프라인</th></tr>
         <tr><td>목적</td><td>오프타겟 특이성 검사(엉뚱한 유전자에 안 붙는지)</td><td>population 커버리지 검증(표적 바이러스 변이체에 다 붙는지)</td></tr>
         <tr><td>비교 대상</td><td>RefSeq 등 genome-wide 데이터베이스</td><td>큐레이션된 population 게놈(S 662개 / L 366개, 7개 리니지)</td></tr>
-        <tr><td>탐색 알고리즘</td><td>BLASTN(word_size=7) + Needleman-Wunsch — mismatch가 퍼져 있어 연속 일치 구간이 7bp 미만이면 놓칠 수 있음</td><td>mfeprimer --virus(바이러스 검색 특화) + 게놈 전체 직접 탐색, 두 결과를 비교</td></tr>
+        <tr><td>탐색 알고리즘</td><td>BLASTN(word_size=7) + Needleman-Wunsch — mismatch가 퍼져 있어 연속 일치 구간이 7bp 미만이면 놓칠 수 있음</td><td>chichipes --virus(바이러스 검색 특화) + 게놈 전체 직접 탐색, 두 결과를 비교</td></tr>
         <tr><td>IUPAC 축퇴염기${fn("iupac")}</td><td>축퇴 프라이머를 다루도록 설계되지 않음</td><td>IUPAC 코드를 인식해 게놈 염기와 직접 비교(축퇴 조합을 따로 확장하지 않아도 정확)</td></tr>
         <tr><td>TaqMan 프로브</td><td>별도 개념 없음(F/R 쌍 설계·검사 중심)</td><td>프로브 완전일치를 F/R과 분리된 3차 판정 기준으로 명시</td></tr>
         <tr><td>출력 단위</td><td>단일 설계/검사에 대한 후보 리스트 + 특이성 리포트</td><td>population 개별 게놈 결과 + 리니지별 % + 계통수 + 다양성(&#960;) 오버레이</td></tr>
@@ -6261,11 +6261,11 @@ function renderGuidePage() {
       <h3>프로세스 호출 다이어그램</h3>
       <p class="note" style="margin-top:0;">위 워크플로우가 "무엇을 계산하는지"였다면, 이 다이어그램은 "어느 스크립트가 실제로 어떤
         외부 프로그램을 호출하는지"를 보여줍니다. Nextstrain에서 받은 population 서열이 필터링을 거친 뒤,
-        <b style="color:var(--accent);">핵심 판정 경로</b>(mfeprimer로 F/R을 찾고 → probe를 재확인하고
+        <b style="color:var(--accent);">핵심 판정 경로</b>(chichipes로 F/R을 찾고 → probe를 재확인하고
         → 판정하고 → 요약하는, <code>validated_pct</code>에 직접 영향을 주는 한 줄기)와
         <b>부가 분석</b>(참조유전체 결합위치, 표준물질 매치, 전체 게놈 정렬, 이차구조, 리니지별
         다양성 — 전부 대시보드 표시용이고 <code>reconcile</code>의 판정 자체에는 들어가지 않음)으로
-        나뉘어 각각 mfeprimer/mafft/pixy를 호출한 뒤, 두 경로 모두 최종 결과물로 합쳐집니다. 맨 아래
+        나뉘어 각각 chichipes/mafft/pixy를 호출한 뒤, 두 경로 모두 최종 결과물로 합쳐집니다. 맨 아래
         점선 박스는 Snakemake DAG를 거치지 않고 웹앱이 그 자리에서 즉시 같은 도구들을 호출하는
         예외 경로입니다("+ 새 프라이머 세트 분석", 그룹 이차구조/미세조정 제안 등).</p>
       <div class="pipeline-diagram-wrap">${renderPipelineDiagram()}</div>
@@ -6275,7 +6275,7 @@ function renderGuidePage() {
       <h3>사용된 프로그램</h3>
       <div class="guide-tools">
         <div class="guide-tool"><div class="guide-tool-name">Snakemake</div><div class="guide-tool-desc">전체 분석 단계를 의존성 DAG로 관리하는 워크플로우 엔진. 입력 파일이 바뀐 단계만 다시 계산합니다.</div></div>
-        <div class="guide-tool"><div class="guide-tool-name">mfeprimer (v4.2.4)</div><div class="guide-tool-desc">프라이머 쌍/프로브가 주어진 서열 DB의 어디에 몇 개의 mismatch로 결합하는지 찾는 핵심 엔진. Tm(결합 온도)과 ΔG(결합 자유에너지)도 함께 계산합니다.</div></div>
+        <div class="guide-tool"><div class="guide-tool-name">chichipes (Rust)</div><div class="guide-tool-desc">프라이머 쌍/프로브가 주어진 서열 DB의 어디에 몇 개의 mismatch로 결합하는지 찾는 핵심 엔진(단일 실행 파일, MFEprimer 4.2.4와 같은 명령·출력). Tm(결합 온도)과 ΔG(결합 자유에너지)도 함께 계산하고, 전체 유전체 스캔·Probe 설계·세트 최적화에도 쓰입니다.</div></div>
         <div class="guide-tool"><div class="guide-tool-name">mafft</div><div class="guide-tool-desc">여러 게놈의 amplicon 서열을 한 번에 정렬(multiple sequence alignment)하는 도구 — "전체 게놈 정렬" 뷰와, population 전체 게놈을 방향까지 맞춰 정렬하는 리니지별 다양성 분석(--adjustdirection)에 모두 사용.</div></div>
         <div class="guide-tool"><div class="guide-tool-name">pixy</div><div class="guide-tool-desc">결측치(gap/N)가 있는 population 데이터에서도 편향 없이 nucleotide diversity(&#960;)를 추정하는 도구. 리니지별/윈도우별 &#960; 계산에 사용 — "🧬 리니지별 유전체 다양성" 페이지와 세트 상세 페이지의 &#960; 오버레이의 데이터 출처.</div></div>
         <div class="guide-tool"><div class="guide-tool-name">Nextstrain</div><div class="guide-tool-desc">LASV S/L segment 공개 서열 + 계통(lineage) 메타데이터 및 계통수의 출처.</div></div>
@@ -6290,9 +6290,9 @@ function renderGuidePage() {
         <thead><tr><th>도구</th><th>버전</th><th>용도</th><th>인용/출처</th></tr></thead>
         <tbody>
           <tr>
-            <td>mfeprimer</td><td class="mono">v4.2.4</td>
+            <td>chichipes</td><td class="mono">v0.8 (MFEprimer 4.2.4 호환)</td>
             <td>F/R/Probe 결합 위치·mismatch·Tm·ΔG 탐색, self/cross-dimer 및 hairpin 검사 (핵심 엔진)</td>
-            <td>Wang, K., Li, H., Xu, Y., Shao, Q., Yi, J., Wang, R., … Qu, W. (2019). MFEprimer-3.0:
+            <td>호환 대상(검증 기준): Wang, K., Li, H., Xu, Y., Shao, Q., Yi, J., Wang, R., … Qu, W. (2019). MFEprimer-3.0:
               quality control for PCR primers. <i>Nucleic Acids Research</i>.
               <a href="https://doi.org/10.1093/nar/gkz351" target="_blank" rel="noopener">doi:10.1093/nar/gkz351</a></td>
           </tr>
@@ -6356,10 +6356,10 @@ function renderGuidePage() {
     <div class="card" style="margin-bottom:20px;">
       <h3>분석 파라미터</h3>
       <div class="guide-params">
-        <div class="guide-param-row"><span class="guide-param-name">Primer mismatch 허용치 (기본 1)</span><span class="guide-param-desc">F/R 프라이머가 게놈에 결합했다고 인정할 최대 mismatch 개수. mfeprimer는 0/1/2 세 단계를 모두 미리 계산해두고, 이 값으로 판정 기준(reconcile)만 정합니다.</span></div>
+        <div class="guide-param-row"><span class="guide-param-name">Primer mismatch 허용치 (기본 1)</span><span class="guide-param-desc">F/R 프라이머가 게놈에 결합했다고 인정할 최대 mismatch 개수. chichipes는 0/1/2 세 단계를 모두 미리 계산해두고, 이 값으로 판정 기준(reconcile)만 정합니다.</span></div>
         <div class="guide-param-row"><span class="guide-param-name">Probe mismatch 허용치 (기본 0, 완전일치)</span><span class="guide-param-desc">TaqMan probe는 원리상 mismatch에 특히 민감하므로 기본값은 완전일치입니다.</span></div>
         <div class="guide-param-row"><span class="guide-param-name">목표 Coverage (%, 기본 95.0)</span><span class="guide-param-desc">이 값 이상이면 "충분히 커버함"으로 표시하는 참고 기준선입니다.</span></div>
-        <div class="guide-param-row"><span class="guide-param-name">3' 말단 연속 매치 요구 염기수 (기본 2)</span><span class="guide-param-desc">프라이머 3' 말단 쪽 mismatch가 폴리머라제 신장 효율에 특히 치명적이라는 점을 반영한 값 — F/R 각각의 3' 말단 N염기 중 하나라도 mismatch가 있으면, 전체 mismatch 개수가 허용치 이내라도 검증 실패로 처리합니다. 값을 바꾸면 mfeprimer 결과를 다시 계산해야 해서 "분석 다시하기"가 필요합니다.</span></div>
+        <div class="guide-param-row"><span class="guide-param-name">3' 말단 연속 매치 요구 염기수 (기본 2)</span><span class="guide-param-desc">프라이머 3' 말단 쪽 mismatch가 폴리머라제 신장 효율에 특히 치명적이라는 점을 반영한 값 — F/R 각각의 3' 말단 N염기 중 하나라도 mismatch가 있으면, 전체 mismatch 개수가 허용치 이내라도 검증 실패로 처리합니다. 값을 바꾸면 chichipes 결과를 다시 계산해야 해서 "분석 다시하기"가 필요합니다.</span></div>
       </div>
       <div class="note" style="margin-top:8px;">"⚙ 분석 파라미터 설정" 페이지에서 값을 바꾸고 "분석 다시하기"를 누르면 반영됩니다.</div>
     </div>
@@ -6383,7 +6383,7 @@ function renderGuidePage() {
       <h3>ΔG (결합 자유에너지)란? 어떻게 해석하나요?</h3>
       <p>ΔG(Gibbs free energy of hybridization)는 프라이머/프로브가 상보적인 서열과 이중나선을 이룰 때
       <b>그 결합이 얼마나 자발적이고 안정적으로 일어나는지</b>를 나타내는 열역학적 지표입니다(단위:
-      kcal/mol). mfeprimer가 각 F/Probe/R 결합마다 실제 서열 조성(길이, GC 함량, 어떤 염기끼리
+      kcal/mol). chichipes가 각 F/Probe/R 결합마다 실제 서열 조성(길이, GC 함량, 어떤 염기끼리
       마주보는지)을 바탕으로 계산합니다.</p>
       <ul class="guide-stage-items" style="margin-top:8px;">
         <li><b>음수가 클수록(더 음수, 예: -25 kcal/mol) 결합이 강하고 안정적</b>입니다 — 에너지를
@@ -6394,7 +6394,7 @@ function renderGuidePage() {
         ⚠️로 표시합니다 — 절대적인 기준이라기보다, 같은 세트 안에서 유독 약한 결합을 찾아내기 위한
         참고선입니다.</li>
         <li><b>Tm과의 관계</b>: ΔG와 Tm은 같은 결합 안정성을 다른 방식으로 보여줍니다 — Tm이 "몇 도에서
-        풀리는가"라면, ΔG는 "그 온도(보통 mfeprimer는 annealing 온도 근처를 기준으로 계산)에서 결합이
+        풀리는가"라면, ΔG는 "그 온도(보통 chichipes는 annealing 온도 근처를 기준으로 계산)에서 결합이
         얼마나 우세한가"입니다. 보통 Tm이 높으면 ΔG도 더 음수인 경향이 있지만, 항상 정비례하지는
         않습니다.</li>
         <li><b>mismatch=0인데 ΔG가 약하다면</b>: 완전일치라도 프라이머가 짧거나 AT(A/T) 비율이 높으면
@@ -6413,7 +6413,7 @@ function renderGuidePage() {
       &#960;를 계산합니다 — "LASV 전체에서 다양하다"와 "내가 검증하려는 특정 리니지 안에서도 다양하다"는
       전혀 다른 의미이기 때문입니다.</p>
       <ul class="guide-stage-items" style="margin-top:8px;">
-        <li><b>왜 population 전체가 아니라 mfeprimer 결과처럼 리니지를 나눠서 볼까요?</b> 프라이머가
+        <li><b>왜 population 전체가 아니라 chichipes 결과처럼 리니지를 나눠서 볼까요?</b> 프라이머가
         "population의 91%를 커버한다"고 해도, 그 91%가 여러 리니지에 고르게 퍼져 있는지 아니면 특정
         리니지에서만 잘 맞고 다른 리니지는 애초에 그 위치가 원래 다양해서(&#960;가 높아서) 놓치기 쉬운
         구조인지는 커버리지 숫자만으로는 알 수 없습니다. 리니지별 &#960;는 "이 결합 위치가 특정 리니지
@@ -6425,7 +6425,7 @@ function renderGuidePage() {
         때문에 대체로 개별 리니지보다 높거나 중간값 부근에 위치합니다. "이 위치가 LASV 전체를 통틀어
         봤을 때 보존된 자리인가"를 한 눈에 보려면 이 점선을, 특정 리니지 안에서의 보존 여부가 궁금하면
         색깔 있는 실선을 보면 됩니다.</li>
-        <li><b>계산 방법 (whole-genome 정렬 → VCF → pixy)</b>: mfeprimer 매치는 프라이머 길이(~20bp)
+        <li><b>계산 방법 (whole-genome 정렬 → VCF → pixy)</b>: chichipes 매치는 프라이머 길이(~20bp)
         단위의 짧은 국소 정렬이라 population 전체의 다양성을 계산하기엔 신호가 너무 적습니다. 그래서
         이 계산만은 별도 경로를 씁니다 — S/L segment의 population 게놈 전체(수백 개)를 <b>mafft
         --adjustdirection</b>로 한 번에 정렬하고(짧은 프라이머 정렬에서는 이 옵션이 신뢰도가 낮아 쓰지
@@ -8483,7 +8483,7 @@ function computePiMismatchLinks(setData, segData, overlays) {
   // Cross-references pixy pi against the genome-by-genome mismatch table this set already
   // computed, so a "this binding site is unusually diverse in lineage X" observation is only
   // surfaced when it's backed by actual observed mismatches in that lineage -- not just a
-  // pi bump that mfeprimer's mismatch tolerance happened to absorb without consequence.
+  // pi bump that chichipes's mismatch tolerance happened to absorb without consequence.
   const genomes = setData.genomes || [];
   const genomeWidePi = segData.genome_wide_pi || {};
   const mmField = { F: "f_mismatch", P: "p_mismatch", R: "r_mismatch" };
@@ -8499,7 +8499,7 @@ function computePiMismatchLinks(setData, segData, overlays) {
       const ratio = pi / baseline;
       if (pi < 0.03 || ratio < 1.5) continue; // needs to be both a real bump and non-trivial in absolute terms
       const lineageGenomes = genomes.filter((g) => g.lineage === lin);
-      // A completely failed match (mismatch field is null -- mfeprimer couldn't align it at
+      // A completely failed match (mismatch field is null -- chichipes couldn't align it at
       // all within its own search tolerance) is at least as strong a signal as a small
       // positive mismatch count, so both count as "affected" here.
       const withMismatch = lineageGenomes.filter((g) => g[field] === null || Number(g[field]) > 0);
@@ -9556,7 +9556,7 @@ $("#fetchDataBtn").addEventListener("click", async () => {
   // Nextstrain의 원본 파일이 바뀌었는지 먼저 HEAD로 가볍게 확인 -- 안 바뀌었으면 굳이 몇 분씩
   // 걸리는 재다운로드+재인덱싱을 할 이유가 없으므로, 그 경우엔 "정말 진행할지" 한 번 더 확인.
   // 확인 자체가 실패하면(네트워크 문제 등) 안전하게 기존 동작(그냥 확인 후 진행)으로 넘어감.
-  let confirmMsg = "Nextstrain에서 최신 데이터를 새로 받고 mfeprimer 인덱스를 다시 만듭니다. 계속할까요?";
+  let confirmMsg = "Nextstrain에서 최신 데이터를 새로 받고 검색용 파일(.fai)을 다시 만듭니다. 계속할까요?";
   try {
     const fresh = await fetchJSON("/api/pipeline/freshness");
     if (!fresh.changed && (fresh.unchanged_files || []).length) {
@@ -9821,7 +9821,7 @@ async function litAddToAnalysis(i) {
 $("#litBtn").addEventListener("click", () => showLiteraturePage());
 
 
-// ---------------- 엔진 검증: Go Probe 설계 엔진 vs 파이썬(정답지) ----------------
+// ---------------- 엔진 검증: chichipes 엔진 vs 파이썬(정답지) ----------------
 const ENG = { sets: [], results: {} };
 async function showEngineCheckPage() {
   state.activeId = null; state.activeType = null;
@@ -9832,13 +9832,12 @@ async function showEngineCheckPage() {
   let st;
   try { st = await fetchJSON("/api/engine-check"); } catch (e) { view.innerHTML = `<p class="note">불러오기 실패: ${escHtml(e.message)}</p>`; return; }
   ENG.sets = st.sets || [];
-  const selftest = (st.selftest || []).map((l) => `<div class="mono ${l.startsWith("PASS") ? "" : "bad"}" style="font-size:12px;">${escHtml(l)}</div>`).join("") || "<span class='note'>없음</span>";
   view.innerHTML = `
-    <h2>🧪 엔진 검증 <span class="note">Probe 설계: Go 엔진 ↔ 파이썬(정답지)</span></h2>
-    <div class="note" style="margin-bottom:10px;">같은 정렬(MSA)과 같은 조건을 두 엔진에 넣고, 후보 서열·가닥·위치·IUPAC 수·Tm/GC·커버리지·순서가 한 글자도 다르지 않은지 비교합니다. 규칙 기반 후보(own)만 비교하며 Primer3와 MFEprimer 검증은 파이썬에 남아 있습니다. 파이썬 결과가 정답입니다.</div>
-    <div class="card" style="margin-bottom:14px;"><h3>Go 엔진 상태</h3>
-      <div>${st.engine_built ? "✅ 엔진 준비됨" : "⚠️ 엔진을 빌드하지 못했습니다 (Go 설치 필요)"} <span class="note">${escHtml(st.go || "")}</span></div>
-      <div style="margin-top:6px;"><b>자체 단위 검사</b> <span class="note">(파이썬이 계산한 값과 비트 단위로 비교)</span>${selftest}</div></div>
+    <h2>🧪 엔진 검증 <span class="note">Probe 설계·전체 유전체 스캔: chichipes ↔ 파이썬(정답지)</span></h2>
+    <div class="note" style="margin-bottom:10px;">같은 정렬(MSA)과 같은 조건을 두 엔진에 넣고, 후보 서열·가닥·위치·IUPAC 수·Tm/GC·커버리지·순서가 한 글자도 다르지 않은지 비교합니다. 규칙 기반 후보(own)만 비교하며 Primer3 설계는 파이썬에 남아 있습니다. 파이썬 결과가 정답입니다.</div>
+    <div class="card" style="margin-bottom:14px;"><h3>chichipes 엔진 상태</h3>
+      <div>${st.engine_built ? "✅ 엔진 준비됨" : "⚠️ chichipes가 설정돼 있지 않습니다 (분석 파라미터의 chichipes 경로)"} <span class="note">${escHtml(st.chichipes || "")}</span></div>
+      </div>
     <div class="card" style="margin-bottom:14px;"><h3>실제 세트로 비교</h3>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
         <label class="note">세트 <select id="engSet">${ENG.sets.map((s) => `<option value="${escHtml(s.set_id)}">${escHtml(s.name)} (${escHtml(s.set_id)})</option>`).join("")}</select></label>
@@ -9860,9 +9859,9 @@ async function showEngineCheckPage() {
   });
   view.querySelector("#engAll").addEventListener("click", async (e) => {
     const btn = e.currentTarget; btn.disabled = true;
-    const rows = []; let bad = 0, py = 0, go = 0;
-    const draw = (running) => { out.innerHTML = `<table class="data-table"><thead><tr><th>세트</th><th>IUPAC</th><th>후보</th><th>결과</th><th>Python 초</th><th>Go 초</th></tr></thead><tbody>${rows.join("")}</tbody></table>
-      <p class="note" style="margin-top:8px;">${running ? "⏳ 진행 중... " : ""}${rows.length}건 · 불일치 ${bad}건 · 합계 Python ${py.toFixed(1)}초 / Go ${go.toFixed(1)}초</p>`; };
+    const rows = []; let bad = 0, py = 0, cc = 0;
+    const draw = (running) => { out.innerHTML = `<table class="data-table"><thead><tr><th>세트</th><th>IUPAC</th><th>후보</th><th>결과</th><th>Python 초</th><th>chichipes 초</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+      <p class="note" style="margin-top:8px;">${running ? "⏳ 진행 중... " : ""}${rows.length}건 · 불일치 ${bad}건 · 합계 Python ${py.toFixed(1)}초 / chichipes ${cc.toFixed(1)}초</p>`; };
     const tid = "engine-all";
     let n = 0; const total = ENG.sets.length * (view.querySelector("#engKind").value === "scan" ? 1 : 3);
     const scanKind = view.querySelector("#engKind").value === "scan";
@@ -9870,8 +9869,8 @@ async function showEngineCheckPage() {
       toast(`엔진 일괄 비교 ${++n}/${total}`, { type: "run", id: tid });
       try {
         const r = await one(s.set_id, top, iup);
-        const ok = r.ok; if (!ok) bad++; py += r.python_sec; go += r.go_sec;
-        rows.push(`<tr><td>${escHtml(s.set_id)}</td><td>${iup}</td><td>${r.n_candidates}</td><td>${ok ? "✅ 동일" : "❌ " + escHtml(r.checks.filter((c) => !c.ok).map((c) => c.name).slice(0, 3).join(", "))}</td><td>${r.python_sec}</td><td>${r.go_sec}</td></tr>`);
+        const ok = r.ok; if (!ok) bad++; py += r.python_sec; cc += r.chichipes_sec;
+        rows.push(`<tr><td>${escHtml(s.set_id)}</td><td>${iup}</td><td>${r.n_candidates}</td><td>${ok ? "✅ 동일" : "❌ " + escHtml(r.checks.filter((c) => !c.ok).map((c) => c.name).slice(0, 3).join(", "))}</td><td>${r.python_sec}</td><td>${r.chichipes_sec}</td></tr>`);
       } catch (err) { bad++; rows.push(`<tr><td>${escHtml(s.set_id)}</td><td>${iup}</td><td></td><td>❌ ${escHtml(err.message)}</td><td></td><td></td></tr>`); }
       draw(true);
     }
@@ -9882,9 +9881,9 @@ async function showEngineCheckPage() {
 }
 function engineResultHtml(r) {
   const head = r.ok ? `<div class="assessment-verdict ok">✅ 두 엔진의 결과가 완전히 같습니다</div>` : `<div class="assessment-verdict bad">❌ 다른 항목이 있습니다</div>`;
-  const sp = r.go_sec ? (r.python_sec / r.go_sec) : 0;
-  const rows = r.checks.map((c) => `<tr><td>${escHtml(c.name)}</td><td>${c.ok ? "✅" : "❌"}</td><td class="mono" style="font-size:12px;">${c.ok ? (typeof c.python === "string" ? escHtml(c.python) : "") : escHtml(JSON.stringify(c.python)) + "<br>↔ " + escHtml(JSON.stringify(c.go))}</td></tr>`).join("");
-  return `${head}<div class="note" style="margin:6px 0;">유전체 ${r.n_rows}개 · 검사한 후보 ${r.n_candidates}개 · Python <b>${r.python_sec}초</b> · Go <b>${r.go_sec}초</b>${sp ? ` (Go가 ${sp >= 1 ? sp.toFixed(1) + "배 빠름" : (1 / sp).toFixed(1) + "배 느림"})` : ""}</div>
+  const sp = r.chichipes_sec ? (r.python_sec / r.chichipes_sec) : 0;
+  const rows = r.checks.map((c) => `<tr><td>${escHtml(c.name)}</td><td>${c.ok ? "✅" : "❌"}</td><td class="mono" style="font-size:12px;">${c.ok ? (typeof c.python === "string" ? escHtml(c.python) : "") : escHtml(JSON.stringify(c.python)) + "<br>↔ " + escHtml(JSON.stringify(c.chichipes))}</td></tr>`).join("");
+  return `${head}<div class="note" style="margin:6px 0;">유전체 ${r.n_rows}개 · 검사한 후보 ${r.n_candidates}개 · Python <b>${r.python_sec}초</b> · chichipes <b>${r.chichipes_sec}초</b>${sp ? ` (chichipes가 ${sp >= 1 ? sp.toFixed(1) + "배 빠름" : (1 / sp).toFixed(1) + "배 느림"})` : ""}</div>
     <table class="data-table"><thead><tr><th>항목</th><th></th><th>값 / 차이</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 $("#engineBtn").addEventListener("click", showEngineCheckPage);

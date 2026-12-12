@@ -2,7 +2,7 @@
 # Checks the core of the pipeline.
 #
 #   ./test.sh            core checks (about 10 s): tools, then synthetic genomes with a KNOWN answer run through the
-#                        real mfeprimer + recount + genome scan + probe + orientation, and the unit tests
+#                        real chichipes + recount + genome scan + probe + orientation, and the unit tests
 #   ./test.sh --full     + every test, `snakemake -n` (the workflow builds), and the audits of the REAL results:
 #                        audit_recount (mismatch counts), audit_pairs (no valid F/R pair missed), audit_strands
 #                        (reverse-complement handling), and the mfeprimer/genome-scan concordance
@@ -59,9 +59,9 @@ except SystemExit:
 print(("OK " + r["version"]) if r["ok"] else ("NO " + r["error"]))
 PY
 )"
-case "$MFE_STATUS" in OK*) ok "mfeprimer (${MFE_STATUS#OK })" ;; *) bad "mfeprimer: ${MFE_STATUS#NO }" ;; esac
+case "$MFE_STATUS" in OK*) ok "chichipes (${MFE_STATUS#OK })" ;; *) bad "chichipes: ${MFE_STATUS#NO }" ;; esac
 
-section "2. Core: synthetic genomes with a known answer (real mfeprimer, recount, genome scan, probe, orientation)"
+section "2. Core: synthetic genomes with a known answer (real chichipes, recount, genome scan, probe, orientation)"
 run "known-answer end-to-end" "$PY" -m pytest -q tests/test_core_e2e.py
 run "mismatch counted on the genome, scan_fr / choose_fr / probe, orientation" "$PY" -m pytest -q tests/test_parse_spec_best.py tests/test_orientation.py
 run "primer/probe helpers, manifests, standards, profile" "$PY" -m pytest -q tests/test_mfe_common.py tests/test_primers_manifest.py tests/test_standards_manifest.py tests/test_virus_profile.py tests/test_params_mfeprimer.py tests/test_msa_column_map.py
@@ -78,11 +78,11 @@ if [ "$FULL" = 1 ]; then
         run "audit_live: the web app's live analysis agrees with the pipeline" "$PY" scripts/audit_live.py
         run "audit_strands: reverse-complement handling consistent" bash -c "'$PY' scripts/audit_strands.py | tail -1 | grep -q \"'bad': 0\""
         if [ -f output/summary/engine_concordance.tsv ]; then
-            run "engines: genome scan never worse than mfeprimer" "$PY" - <<'PY'
+            run "engines: genome scan never worse than chichipes" "$PY" - <<'PY'
 import csv, sys
 rows = list(csv.DictReader(open("output/summary/engine_concordance.tsv"), delimiter="\t"))
 bad = [r["set_id"] for r in rows if r["mfeprimer_only_pass"] != "0" or r["probe_mfeprimer_only_perfect"] != "0"]
-sys.exit(f"mfeprimer passes genomes the scan fails in: {bad}" if bad else 0)
+sys.exit(f"chichipes passes genomes the scan fails in: {bad}" if bad else 0)
 PY
         else skip "engine concordance" "output/summary/engine_concordance.tsv missing (run snakemake)"; fi
     else
