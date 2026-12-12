@@ -1,4 +1,4 @@
-"""The Go probe engine must reproduce scripts/probe_designer.py (own candidates) exactly. Synthetic alignment only -- no real sequences."""
+"""The chichipes engine must reproduce scripts/probe_designer.py (own candidates) exactly. Synthetic alignment only -- no real sequences."""
 import random
 import sys
 from pathlib import Path
@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import engine_check  # noqa: E402
 engine_check.mc = __import__("mfe_common")
 
-pytestmark = pytest.mark.skipif(engine_check.ensure_built() is None, reason="Go engine not available (install Go to run this test)")
+pytestmark = pytest.mark.skipif(engine_check.chichipes_exe() is None, reason="chichipes is not configured (mfeprimer_bin / MFEPRIMER_BIN / tools/chichipes)")
 
 
 def synthetic_msa(seed, n_rows=80, n_cols=150):
@@ -28,7 +28,7 @@ def synthetic_msa(seed, n_rows=80, n_cols=150):
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
 @pytest.mark.parametrize("max_iupac", [0, 2, 4])
-def test_go_engine_matches_python(seed, max_iupac):
+def test_chichipes_probedesign_matches_python(seed, max_iupac):
     res = engine_check.compare(synthetic_msa(seed), top=15, max_iupac=max_iupac, tm_above=(-30.0, 30.0))
     assert res["n_candidates"] > 100
     bad = [c for c in res["checks"] if not c["ok"]]
@@ -49,20 +49,19 @@ def _scan_case(seed):
     return oligo, genomes
 
 
-@pytest.mark.skipif(engine_check.ensure_built("scan") is None, reason="Go scan engine not available")
 @pytest.mark.parametrize("seed", [1, 2])
-def test_go_scan_matches_python(seed):
+def test_chichipes_scan_matches_python(seed):
     mc = engine_check.mc
     oligo, genomes = _scan_case(seed)
     other = mc.reverse_complement(oligo[:20])
     for max_mm in (0, 2, 4):
         req = {"mode": "fr", "f": oligo[:20], "r": other, "three_prime_n": 1, "max_mm": max_mm, "max_size": 2000,
                "genomes": [{"id": k, "seq": v} for k, v in genomes.items()]}
-        res, _ = engine_check._scan_go(req)
-        go = {x["id"]: x.get("hit") for x in res}
+        res, _ = engine_check._scan_chichipes(req)
+        cc = {x["id"]: x.get("hit") for x in res}
         py = {k: mc.scan_fr(oligo[:20], other, v, 1, max_mm) for k, v in genomes.items()}
         assert any(py.values())
-        assert {k: py[k] for k in py} == go
+        assert {k: py[k] for k in py} == cc
         deg = oligo[:6] + "R" + oligo[7:14] + "Y" + oligo[15:]
-        res, _ = engine_check._scan_go({"mode": "probe", "probe": deg, "max_mm": max_mm + 2, "genomes": [{"id": k, "seq": v} for k, v in genomes.items()]})
+        res, _ = engine_check._scan_chichipes({"mode": "probe", "probe": deg, "max_mm": max_mm + 2, "genomes": [{"id": k, "seq": v} for k, v in genomes.items()]})
         assert {x["id"]: x.get("hit") for x in res} == {k: mc.scan_probe(deg, v, None, None, max_mm + 2) for k, v in genomes.items()}

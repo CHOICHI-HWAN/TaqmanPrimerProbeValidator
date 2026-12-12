@@ -1,4 +1,4 @@
-"""scan_engine=python|go: the switch, the Go answer cache and the fallback. Synthetic genomes only."""
+"""scan_engine=python|chichipes: the switch, the chichipes answer cache and the fallback. Synthetic genomes only."""
 import random
 import sys
 from pathlib import Path
@@ -27,8 +27,10 @@ def test_default_engine_is_python(monkeypatch, tmp_path):
     monkeypatch.delenv("SCAN_ENGINE", raising=False)
     (tmp_path / "config").mkdir()
     assert mc.scan_engine(tmp_path) == "python"
-    (tmp_path / "config" / "config.yaml").write_text('scan_engine: "go"\n')
-    assert mc.scan_engine(tmp_path) == "go"
+    (tmp_path / "config" / "config.yaml").write_text('scan_engine: "chichipes"\n')
+    assert mc.scan_engine(tmp_path) == "chichipes"
+    (tmp_path / "config" / "config.yaml").write_text('scan_engine: "go"\n')          # the value of older configs
+    assert mc.scan_engine(tmp_path) == "chichipes"
     monkeypatch.setenv("SCAN_ENGINE", "python")
     assert mc.scan_engine(tmp_path) == "python"
     monkeypatch.setenv("SCAN_ENGINE", "bogus")
@@ -43,10 +45,10 @@ def test_prefetch_is_a_noop_for_python(monkeypatch):
     assert not mc._SITE_CACHE
 
 
-def test_go_cache_gives_python_answers(monkeypatch):
-    monkeypatch.setenv("SCAN_ENGINE", "go")
-    if mc._go_scan_bin() is None:
-        pytest.skip("Go scan engine not available")
+def test_chichipes_cache_gives_python_answers(monkeypatch):
+    monkeypatch.setenv("SCAN_ENGINE", "chichipes")
+    if mc._chichipes_scan_cmd() is None:
+        pytest.skip("chichipes with the scan command is not available")
     oligo, gs = genomes()
     mc.clear_site_cache()
     want = {(g, mm): mc._oligo_sites(oligo.upper(), g.upper(), mm) for g in gs for mm in (0, 2, 5)}
@@ -57,9 +59,9 @@ def test_go_cache_gives_python_answers(monkeypatch):
     mc.clear_site_cache()
 
 
-def test_go_failure_falls_back_to_python(monkeypatch):
-    monkeypatch.setenv("SCAN_ENGINE", "go")
-    monkeypatch.setattr(mc, "_go_scan_bin", lambda root=None: None)
+def test_chichipes_failure_falls_back_to_python(monkeypatch):
+    monkeypatch.setenv("SCAN_ENGINE", "chichipes")
+    monkeypatch.setattr(mc, "_chichipes_scan_cmd", lambda root=None: None)
     oligo, gs = genomes()
     mc.clear_site_cache()
     assert mc.prefetch_sites([(oligo, 2)], gs) is False

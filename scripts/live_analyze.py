@@ -4,7 +4,7 @@ the already-built population / standard-material / reference-genome databases, w
 going through Snakemake. Used by the interactive webapp so a user can type in a new
 primer set and see results in the same shape as the 14 built-in sets.
 
-Everything here reuses the exact same mfeprimer invocations and comparison logic as the
+Everything here reuses the exact same chichipes invocations and comparison logic as the
 Snakemake pipeline (scripts/run_primer.py, run_probe.py, reconcile.py,
 run_refgenome_binding.py, build_gene_summary.py, build_alignment_table.py) -- just called
 as plain functions instead of as separate Snakemake `script:` steps, since the whole
@@ -29,7 +29,7 @@ from run_dimer_hairpin import (  # noqa: E402
 
 VALID_SEQ_RE = re.compile(r"^[ACGTRYSWKMBDHVNI]+$", re.IGNORECASE)
 GENE_TABLE_CACHE = {}
-# See build_alignment_table.py's identical constant/comment: mfeprimer's probe `search` can
+# See build_alignment_table.py's identical constant/comment: chichipes's probe `search` can
 # fail to find a genuinely low-mismatch site (seed-finding miss, not a real absence) -- this
 # caps how far direct_best_match()'s brute-force fallback is trusted before treating a hit
 # as coincidental rather than real.
@@ -44,9 +44,9 @@ def _dg(s):
         return 0.0
 
 def _probe_hit_with_fallback(p_hit, p_seq, amp_seq, amp_start, genome_seq=None, amp_end=None):
-    """The probe hit for one genome, the same way the Snakemake pipeline decides it: mfeprimer's best hit (only usable when
+    """The probe hit for one genome, the same way the Snakemake pipeline decides it: chichipes's best hit (only usable when
     it lies inside the F/R amplicon) and a whole-genome scan restricted to the amplicon, the better one wins. Without an
-    amplicon (no F/R pair) mfeprimer's hit is returned as is."""
+    amplicon (no F/R pair) chichipes's hit is returned as is."""
     if amp_start is None or not genome_seq or amp_end is None:
         return p_hit
     inside = p_hit is not None and amp_start <= int(p_hit["start"]) and int(p_hit["end"]) <= amp_end
@@ -103,7 +103,7 @@ def probe_search_best(mfeprimer_bin, db_fasta, probe_id, probe_seq, out_txt, mis
     cmd = [mfeprimer_bin, "search", str(db_fasta), str(probe_fa), str(out_txt), "-m", str(mismatch)]
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
-        raise RuntimeError(f"mfeprimer search failed: {result.stderr}")
+        raise RuntimeError(f"chichipes search failed: {result.stderr}")
     best = {}
     with open(out_txt, encoding="utf-8") as fh:
         for line in fh:
@@ -183,7 +183,7 @@ def analyze_set(*, name, segment, f_id, f_seq, r_id, r_seq, p_id, p_seq, root: P
     # with the exact per-genome mismatch count independently recomputed in Python --
     # exactly the same data the per-genome mismatch table/MSA use -- rather than running
     # separate direct searches at each specific mismatch level. Those used to disagree:
-    # mfeprimer's own seed-finding step happens BEFORE its mismatch filtering, so a direct
+    # chichipes's own seed-finding step happens BEFORE its mismatch filtering, so a direct
     # search run at a low --misMatch can fail to find a site at all (report it as a hard
     # miss) in cases the wider search -- and the independent Python-side recount -- convict
     # as a genuine 0/1-mismatch match. See scripts/reconcile.py for the population-pipeline
@@ -211,7 +211,7 @@ def analyze_set(*, name, segment, f_id, f_seq, r_id, r_seq, p_id, p_seq, root: P
                 db_meta[r["accession"]] = r
 
     clear_site_cache()
-    prefetch_sites([(f_seq, 2), (r_seq, 2), (p_seq, PROBE_FALLBACK_MAX_MISMATCH)], db_seqs.values())      # config scan_engine: go
+    prefetch_sites([(f_seq, 2), (r_seq, 2), (p_seq, PROBE_FALLBACK_MAX_MISMATCH)], db_seqs.values())      # config scan_engine: chichipes
     genomes = []
     for gid in sorted(all_ids):
         fr, _src = choose_fr(fr_best.get(gid), scan_fr(f_seq, r_seq, db_seqs.get(gid, ""), three_prime_n=three_prime_n))
