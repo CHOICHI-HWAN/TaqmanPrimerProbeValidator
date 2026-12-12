@@ -398,7 +398,7 @@ def pd_scope(set_id, host):
 
 
 def validate_oligos(segment, f_seq, r_seq, p_seq, out_dir, name, progress=None, scope=None, ids=None):
-    """Runs the real validation (live_analyze.analyze_set: the same mfeprimer searches, MSA, KDCA standard check and
+    """Runs the real validation (live_analyze.analyze_set: the same chichipes searches, MSA, KDCA standard check and
     dimer/hairpin check as a registered set) for one F/R/Probe triple, counting only the genomes of the host scope.
     result.json (everything, for the MSA modal) and summary.json (the numbers) go to out_dir. -> the summary dict"""
     params = load_params()
@@ -936,8 +936,8 @@ def load_params():
     for key, caster in PARAM_KEYS.items():
         m = re.search(rf"^{re.escape(key)}:\s*([^\s#]+)", text, re.MULTILINE)
         out[key] = caster(m.group(1)) if m else PARAM_DEFAULTS[key]
-    # mfeprimer: the configured path (may be empty = auto-discover) and what actually resolves right now. Resolving runs
-    # `mfeprimer --version` and looks for tools on disk, so it is kept for a while per config-file version (every group card
+    # chichipes: the configured path (may be empty = auto-discover) and what actually resolves right now. Resolving runs
+    # `chichipes --version` and looks for tools on disk, so it is kept for a while per config-file version (every group card
     # and the overview call load_params()).
     stamp = (_config_yaml_path().stat().st_mtime_ns, time.time() // 30)
     if _TOOLS_CACHE.get("stamp") != stamp:
@@ -945,7 +945,8 @@ def load_params():
         _TOOLS_CACHE["val"] = _resolve_tools_status()
     out["mfeprimer_bin"] = read_config_str(ROOT, "mfeprimer_bin")
     out.update(_TOOLS_CACHE["val"])
-    out["scan_engine"] = read_config_str(ROOT, "scan_engine") if read_config_str(ROOT, "scan_engine") in ("python", "go") else "python"
+    _eng = (read_config_str(ROOT, "scan_engine") or "python").strip().lower()
+    out["scan_engine"] = "chichipes" if _eng in ("chichipes", "go") else "python"            # "go" = the value of older configs (the previous Go engine)
     return out
 
 
@@ -964,15 +965,16 @@ def save_params(values):
     text = path.read_text(encoding="utf-8")
     if "mfeprimer_bin" in values:
         mfe = str(values["mfeprimer_bin"] or "").strip().strip('"')
-        if mfe:                                          # empty = auto-discover; anything else must really be mfeprimer
+        if mfe:                                          # empty = auto-discover; anything else must really be chichipes
             chk = check_mfeprimer(mfe)
             if not chk["ok"]:
-                raise ValueError(f"mfeprimer 경로: {chk['error']}")
+                raise ValueError(f"chichipes 경로: {chk['error']}")
         text = _set_config_str(text, "mfeprimer_bin", mfe)
-    if "scan_engine" in values:                          # whole-genome scan engine: python (default) or go (go/scan, same results)
+    if "scan_engine" in values:                          # whole-genome scan engine: python or chichipes (`chichipes scan`, same results)
         eng = str(values["scan_engine"] or "python").strip().lower()
-        if eng not in ("python", "go"):
-            raise ValueError("scan_engine은 python 또는 go 여야 합니다.")
+        eng = "chichipes" if eng == "go" else eng
+        if eng not in ("python", "chichipes"):
+            raise ValueError("scan_engine은 python 또는 chichipes 여야 합니다.")
         text = _set_config_str(text, "scan_engine", eng)
     for key, caster in PARAM_KEYS.items():
         if key not in values:
@@ -1514,7 +1516,7 @@ def load_group_detail(group_id):
 
 def compute_group_dimer_hairpin(group_id, member_details):
     """Self/cross-dimer & hairpin risk across every F/P/R oligo from every member set in
-    this group -- the same mfeprimer dimer/hairpin check run_dimer_hairpin.py runs for one
+    this group -- the same chichipes dimer/hairpin check run_dimer_hairpin.py runs for one
     set, just on the combined oligo pool so set A's Probe accidentally binding set B's
     Primer (not just its own) is caught too. Computed on demand (two small subprocess
     calls, no population DB involved) rather than as a cached Snakemake rule -- same
@@ -2126,7 +2128,7 @@ def _revcomp_iupac(seq):
 
 
 def _true_oligo_range(binding_row):
-    """binding.tsv's start is 0-based (mfeprimer's own convention, distinct from the 1-based
+    """binding.tsv's start is 0-based (chichipes's own convention, distinct from the 1-based
     GenBank numbering refgenome_genes.tsv/pixy use) -- true 1-based inclusive range is
     [start+1, start+len(seq)]. Confirmed empirically: scanning the whole (orientation-
     corrected) reference for a known "+"-strand primer's exact sequence finds a perfect
@@ -2842,7 +2844,7 @@ class Handler(BaseHTTPRequestHandler):
             dispatch()
         except (Exception, SystemExit) as exc:  # noqa: BLE001
             # SystemExit too: helper modules shared with the Snakemake scripts report fatal
-            # problems with sys.exit("[error] ...") (e.g. mfeprimer not found), and that is NOT an
+            # problems with sys.exit("[error] ...") (e.g. chichipes not found), and that is NOT an
             # Exception -- uncaught it silently ends this handler thread and drops the connection.
             tb = traceback.format_exc()
             sys.stderr.write(tb)
@@ -3239,36 +3241,15 @@ class Handler(BaseHTTPRequestHandler):
             detail["population_ids"] = load_population_ids(detail.get("segment", ""))
             return self._send_json(detail)
 
-        if path == "/api/engine-check":                       # Go probe engine vs. the Python answer key (scripts/engine_check.py)
+        if path == "/api/engine-check":                       # chichipes engine vs. the Python answer key (scripts/engine_check.py)
             import engine_check  # noqa: PLC0415
-            go = engine_check.find_go()
-            exe = engine_check.ensure_built()
-            ver = ""
-            selftest = []
-            if exe:
-                try:
-                    r = subprocess.run([exe, "-selftest"], capture_output=True, text=True, timeout=30)
-                    selftest = [ln for ln in r.stdout.splitlines() if ln.strip()]
-                except (OSError, subprocess.SubprocessError):
-                    pass
-            if go:
-                try:
-                    ver = subprocess.run([go, "version"], capture_output=True, text=True, timeout=15).stdout.strip()
-                except (OSError, subprocess.SubprocessError):
-                    pass
+            exe = engine_check.chichipes_exe()
             sets = []
             for st in load_builtin_sets():
                 f = ROOT / "output" / "primers" / st["set_id"] / "msa" / "msa.json"
                 if f.exists():
                     sets.append({"set_id": st["set_id"], "name": st.get("display_name") or st["set_id"], "segment": st.get("segment")})
-            scan_exe = engine_check.ensure_built("scan")
-            if scan_exe:
-                try:
-                    r = subprocess.run([scan_exe, "-selftest"], capture_output=True, text=True, timeout=30)
-                    selftest += ["[scan] " + ln for ln in r.stdout.splitlines() if ln.strip()]
-                except (OSError, subprocess.SubprocessError):
-                    pass
-            return self._send_json({"engine_built": bool(exe), "scan_built": bool(scan_exe), "go": ver, "selftest": selftest, "sets": sets})
+            return self._send_json({"engine_built": bool(exe), "scan_built": bool(exe), "chichipes": engine_check.chichipes_version(exe), "selftest": [], "sets": sets})
 
         m = re.match(r"^/api/engine-check/([^/]+)$", path)
         if m:
@@ -3325,7 +3306,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_analyze()
         if self.path == "/api/pipeline/fetch-data":
             return self._handle_pipeline(
-                label="데이터 업데이트 (nextstrain fetch + mfeprimer indexing)",
+                label="데이터 업데이트 (nextstrain fetch + 검색용 파일 만들기)",
                 args=["--forcerun", "fetch_raw", "--",
                       "data/filtered/s_filtered.fasta.fai", "data/filtered/l_filtered.fasta.fai"],
                 on_success=save_fetch_baseline_from_remote,

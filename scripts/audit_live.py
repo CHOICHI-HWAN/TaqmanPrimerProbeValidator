@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does the web app's live analysis ("새 프라이머 세트 분석") give exactly what the Snakemake pipeline gave for the same set?
 
-Re-analyses chosen primer sets with scripts/live_analyze.py (real mfeprimer, in a temp folder) and compares F / R / probe
+Re-analyses chosen primer sets with scripts/live_analyze.py (real chichipes, in a temp folder) and compares F / R / probe
 mismatches and the validated count with output/primers/<ID>/alignment/mismatch_table.tsv and output/summary/summary.tsv.
     python3 scripts/audit_live.py            # the first two active sets
     python3 scripts/audit_live.py P001 P007

@@ -55,7 +55,7 @@ rule refgenome_binding:
         # has a result here (the common case), reuse it instead of re-deriving mismatch
         # counts/positions from a separate, narrower single-genome search. See
         # run_refgenome_binding.py's module docstring for why this is preferred over the
-        # independent mfeprimer search this rule also still runs as a fallback.
+        # independent chichipes search this rule also still runs as a fallback.
         spec=lambda wc: f"output/primers/{wc.set_id}/primer_qc/{wc.set_id}_mm2.txt.spec.tsv",
         alignment=lambda wc: f"output/primers/{wc.set_id}/alignment/mismatch_table.tsv",
     output:

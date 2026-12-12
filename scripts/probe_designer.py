@@ -5,12 +5,12 @@
 2. Slide 18-30 nt windows over it, on both strands, and keep the ones that pass the TaqMan rules
    (length, GC, Tm, no 5' G, no long homopolymer / dinucleotide runs, no overlap with F/R).
 3. Score every candidate on the alignment itself (genomes matching with 0 / 1 mismatches), keep the best ones.
-4. Re-test those with the pipeline's own MFEprimer probe search against the whole filtered population
+4. Re-test those with the pipeline's own chichipes probe search against the whole filtered population
    (config probe_mismatch, default 0) -- the same test a registered probe goes through -- and write a ranked table.
 
     python3 scripts/probe_designer.py P025 [--top 10] [--min-len 18 --max-len 30] [--no-mfe]
 
-Output: output/probe_design/<set_id>/candidates.tsv (+ candidates.fa, mfeprimer reports).
+Output: output/probe_design/<set_id>/candidates.tsv (+ candidates.fa, chichipes reports).
 Candidate sequences are primer-grade data: that folder is git-ignored like the rest of output/.
 """
 import argparse
@@ -132,12 +132,12 @@ def load_msa(set_id: str) -> dict:
 
 def _chichipes_own(cons, f_col, r_col, rows, min_len, max_len, tm_range, gc_range, quota, max_iupac):
     """The "own" candidate search through `chichipes probedesign` -> (picked candidates, candidates tested, rejected), or None
-    when chichipes is not configured or cannot answer (then the Python loop runs). Same request and answer as go/probedesign."""
+    when chichipes is not configured or cannot answer (then the Python loop runs). Same answer as the Python loop below."""
     import os
     import subprocess
-    from mfe_common import _configured_mfeprimer
-    exe = _configured_mfeprimer(ROOT) or os.environ.get("MFEPRIMER_BIN", "")
-    if not exe or not Path(exe).is_file():
+    from mfe_common import resolve_engine
+    exe = resolve_engine(ROOT)
+    if not exe:
         return None
     req = {"consensus": cons, "f_col": list(f_col), "r_col": list(r_col), "dots": [r["dots"] for r in rows], "min_len": min_len,
            "max_len": max_len, "tm_range": list(tm_range), "gc_range": list(gc_range), "top": quota, "max_iupac": max_iupac, "tm_above": None}
@@ -308,7 +308,7 @@ def design_primer3(cons, rows, lo, hi, f_col, r_col, min_len, max_len, gc_range,
 
 
 def mfe_verify(set_id: str, segment: str, candidates: list, outdir: Path, probe_mismatch: int, ids=None):
-    """The pipeline's own probe test for each candidate: MFEprimer `search` over the whole filtered population."""
+    """The pipeline's own probe test for each candidate: chichipes `search` over the whole filtered population."""
     db = ROOT / "data" / "filtered" / f"{segment.lower()}_filtered.fasta"
     total = len(read_fasta_ids(db)) if ids is None else len(ids)
     mfe = find_mfeprimer("", ROOT)
@@ -382,7 +382,7 @@ def main():
     ap.add_argument("--method", choices=("own", "primer3", "both"), default="both",
                     help="candidate source: this module's own rules, Primer3's internal-oligo design, or both (default)")
     ap.add_argument("--probe-mismatch", type=int, default=0)
-    ap.add_argument("--no-mfe", action="store_true", help="skip the MFEprimer population test (alignment score only)")
+    ap.add_argument("--no-mfe", action="store_true", help="skip the chichipes population test (alignment score only)")
     a = ap.parse_args()
     r = run_design(a.set_id, a.top, a.min_len, a.max_len, tuple(a.tm) if a.tm else None, tuple(a.gc),
                    a.probe_mismatch, not a.no_mfe, a.max_iupac,
