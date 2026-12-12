@@ -4,8 +4,8 @@
                      human-readable, lineage-annotated copy of the sequences
     2. filter     : keep only records with no ambiguous 'N' bases and length above the
                      per-segment threshold (S>=3000bp, L>=6000bp)
-    3. primer_match: mfeprimer F/R primer-pair search (--virus mode), mismatch 0/1/2
-    4. probe_match : mfeprimer single-oligo `search` for the probe, mismatch=0 only
+    3. primer_match: chichipes F/R primer-pair search (--virus mode), mismatch 0/1/2
+    4. probe_match : chichipes single-oligo `search` for the probe, mismatch=0 only
     5. reconcile/aggregate: validated = (primer matched) AND (probe perfect match)
     6. dashboard  : charts + tables -> output/dashboard/index.html
 
