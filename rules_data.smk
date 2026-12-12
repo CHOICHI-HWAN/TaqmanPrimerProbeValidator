@@ -1,4 +1,4 @@
-# Data acquisition and the population filter: fetch -> rename headers -> length/N filter -> mfeprimer index.
+# Data acquisition and the population filter: fetch -> rename headers -> length/N filter -> chichipes index.
 # (Included from the Snakefile; shares its globals. Script paths are relative to the project root (this file sits next to the Snakefile on purpose: Snakemake resolves a script relative to the file defining the rule, and changing that path text would make every existing result look outdated).)
 
 # ---- 1. fetch --------------------------------------------------------------
@@ -178,7 +178,7 @@ rule annotate_metadata:
         "scripts/annotate_metadata.py"
 
 
-# ---- 2b. mfeprimer index (built once per segment, ahead of the many parallel
+# ---- 2b. chichipes index (built once per segment, ahead of the many parallel
 #          primer_match/probe_match jobs, so they don't race to build it themselves) ---
 rule mfeprimer_index:
     input:

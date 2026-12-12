@@ -104,7 +104,7 @@ def validate_rows(rows, segments=("S", "L"), required_segments=()):
 
 def sync_standards(manifest_path, config_dir):
     """Writes config/kdca_standard_<seg>.fasta and _metadata.tsv from the active manifest rows. A segment with no
-    active standard has its files (and the mfeprimer index beside them) removed, so the pipeline treats standard
+    active standard has its files (and the chichipes index beside them) removed, so the pipeline treats standard
     material as absent for it. Returns the files that changed."""
     config_dir = Path(config_dir)
     by_seg = {}
